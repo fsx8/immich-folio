@@ -49,6 +49,18 @@ interface LeafletMapProps {
   tileConfig?: MapTilesConfig;
   onReady?: () => void;
   onError?: (err: unknown) => void;
+  /**
+   * App-mode hook (#945 fork): when set, a marker click reports the marker
+   * instead of opening a Leaflet popup, so the caller owns the response
+   * (the /explore location sheet). Without it the classic popup behaviour
+   * of the /map page is unchanged.
+   */
+  onMarkerSelect?: (index: number) => void;
+  /**
+   * The viewport-filling style the /explore shell mounts the engine with,
+   * replacing the default `.map-container` box the /map page uses.
+   */
+  fill?: boolean;
 }
 
 export { escapeHtml } from '@/lib/escapeHtml';
@@ -64,12 +76,14 @@ export function localizedLeafletPrefix(prefix: string, title: string): string {
 export function LeafletMap({
   markers,
   line = false,
-  className = 'map-container',
+  className,
   fitMaxZoom,
   embedded = false,
   tileConfig,
   onReady,
   onError,
+  onMarkerSelect,
+  fill = false,
 }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -87,6 +101,7 @@ export function LeafletMap({
   const markersRef = useRef(markers);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
+  const onMarkerSelectRef = useRef(onMarkerSelect);
 
   // The refs follow the latest render. An effect rather than assignments
   // during render, which React may run and then throw away; declared before
@@ -96,6 +111,7 @@ export function LeafletMap({
     markersRef.current = markers;
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
+    onMarkerSelectRef.current = onMarkerSelect;
   });
 
   useEffect(() => {
@@ -180,7 +196,18 @@ export function LeafletMap({
               const label = m.label;
               marker.on('add', () => marker.getElement()?.setAttribute('aria-label', label));
             }
-            if (m.popupHtml) marker.bindPopup(m.popupHtml, { maxWidth: 260, minWidth: 200 });
+            if (onMarkerSelectRef.current) {
+              // App mode: the caller owns the click, the engine opens no
+              // popup of its own.
+              marker.on('add', () =>
+                marker.getElement()?.addEventListener('click', () => {
+                  const index = markersRef.current.indexOf(m);
+                  if (index >= 0) onMarkerSelectRef.current?.(index);
+                }),
+              );
+            } else if (m.popupHtml) {
+              marker.bindPopup(m.popupHtml, { maxWidth: 260, minWidth: 200 });
+            }
             return marker;
           }),
         ).addTo(map);
@@ -229,7 +256,7 @@ export function LeafletMap({
   return (
     <div
       ref={containerRef}
-      className={className}
+      className={className ?? (fill ? 'map-fill' : 'map-container')}
       style={{ position: 'relative' }}
       data-map-tile-provider={tileOptions.id}
       data-map-filter-tiles={tileOptions.filterTiles ? 'true' : 'false'}

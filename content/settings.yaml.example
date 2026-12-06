@@ -66,6 +66,12 @@ map: true
 #   renderer: globe # leaflet (default) | globe (MapLibre 3D globe on /map);
 #   # visitors with prefers-reduced-motion always get leaflet, whatever this says
 
+# Enable the fullscreen map app (/explore) — an app-like companion surface:
+# the globe fills the viewport with no site header or footer, a marker tap
+# opens a location sheet, and albums open in a panel over the still-mounted
+# map (browser Back returns to the map, never a rebuild). Requires map: true.
+# explore: true
+
 # Enable smooth page transitions between routes
 transitions: true
 

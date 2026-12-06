@@ -1,0 +1,149 @@
+'use client';
+
+/**
+ * ExploreMap — the /explore map itself: the same /api/map feed and engine
+ * pair as the /map page, mounted with the viewport-filling `fill` style and
+ * app-mode marker clicks (#945 fork).
+ *
+ * A marker click reports the whole location (not just an index) so the shell
+ * can open the sheet without re-deriving it; the payload travels in the
+ * marker's data. Popup rendering stays with the engines for the /map page.
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { LeafletMap, type LeafletMarker } from './LeafletMap';
+import { useDictionary } from './I18nProvider';
+import type { MapTilesConfig } from '@/lib/mapTiles';
+import { resolveRenderer } from '@/lib/mapTiles';
+import type { SelectedLocation } from './LocationSheet';
+
+const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
+  ssr: false,
+  loading: () => <div className="map-fill" />,
+});
+
+interface MapLocationPublic {
+  city: string;
+  country: string;
+  lat: number;
+  lng: number;
+  photoCount: number;
+  coverUrl: string;
+  albums: { name: string; url: string }[];
+}
+
+/** What a marker hands the shell on click. */
+export interface ExploreMarker {
+  /** The aggregation key (city + country) — opaque, stable across refetches. */
+  id: string;
+  location: SelectedLocation;
+}
+
+/**
+ * The marker id is the same city|country key mapService aggregates by —
+ * opaque to the client, stable across refetches, and unique per marker.
+ */
+function locationId(loc: MapLocationPublic): string {
+  return `${loc.city}|${loc.country}`;
+}
+
+export function ExploreMap({
+  tileConfig,
+  onSelect,
+}: {
+  tileConfig?: MapTilesConfig;
+  onSelect: (marker: ExploreMarker) => void;
+}) {
+  const t = useDictionary();
+  const renderer = resolveRenderer(tileConfig);
+  const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      const res = await fetch('/api/map');
+      if (!res.ok) {
+        let detail = '';
+        try {
+          detail = await res.text();
+        } catch {
+          /* ignore */
+        }
+        // eslint-disable-next-line no-console
+        console.error('[ExploreMap] API error', res.status, detail);
+        if (!cancelled) setError(t.map.loadFailed(res.status));
+        return;
+      }
+      const data: MapLocationPublic[] = await res.json();
+      if (!cancelled) setLocations(data);
+    }
+
+    load().catch((err) => {
+      // eslint-disable-next-line no-console
+      console.error('[ExploreMap] Init error:', err);
+      if (!cancelled) setError(t.map.initFailed);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  const markers = useMemo<LeafletMarker[]>(() => {
+    return (locations ?? []).map((loc) => {
+      const heading = loc.city || loc.country;
+      const subheading = loc.city ? loc.country : '';
+      return {
+        lat: loc.lat,
+        lng: loc.lng,
+        html: `<div class="map-marker">${loc.photoCount}</div>`,
+        label: [heading, subheading, t.common.photos(loc.photoCount)].filter(Boolean).join(', '),
+        popupHtml: undefined,
+      };
+    });
+  }, [locations, t]);
+
+  // The shell owns the click response; the engines receive the location
+  // through the marker's payload. Built per locations change so a refetch
+  // rebinds ids.
+  const onSelectRef = useMemo(() => {
+    const byIndex = new Map<number, ExploreMarker>();
+    (locations ?? []).forEach((loc, i) => {
+      byIndex.set(i, {
+        id: locationId(loc),
+        location: {
+          id: locationId(loc),
+          city: loc.city,
+          country: loc.country,
+          photoCount: loc.photoCount,
+          coverUrl: loc.coverUrl,
+          albums: loc.albums,
+        },
+      });
+    });
+    return (index: number) => {
+      const marker = byIndex.get(index);
+      if (marker) onSelect(marker);
+    };
+  }, [locations, onSelect]);
+
+  if (error) {
+    return (
+      <div className="explore-shell__error" role="status">
+        <p>{error}</p>
+      </div>
+    );
+  }
+
+  if (!locations) {
+    return <div className="map-fill" aria-hidden="true" />;
+  }
+  return renderer === 'globe' ? (
+    <GlobeMap markers={markers} tileConfig={tileConfig} fill onMarkerSelect={onSelectRef} />
+  ) : (
+    <LeafletMap markers={markers} tileConfig={tileConfig} fill onMarkerSelect={onSelectRef} />
+  );
+}

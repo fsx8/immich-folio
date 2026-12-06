@@ -1,0 +1,319 @@
+/*
+ * Explore — the fullscreen map app at /explore (#945 fork).
+ *
+ * `.map-fill` is the engine container: inset 0 of the shell, no border, no
+ * radius — the globe runs edge to edge, under the notch on phones
+ * (viewport-fit=cover in the explore layout's viewport export).
+ * `.explore-shell__panel` is where album routes mount: above the map, below
+ * the top bar, with the map kept mounted behind it. The location sheet is
+ * client state on the shell — no history entry, so Back never closes it.
+ */
+
+.explore {
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* above the page, below the lightbox (z 1000) */
+  background: var(--bg-primary);
+}
+
+.explore-shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ── The map ─────────────────────────────────────────────────────── */
+
+.map-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.map-fill .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+}
+
+.map-fill .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+}
+
+/* ── Top bar ───────── minimal floating chrome, safe-area padded ── */
+
+.explore-shell__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.625rem + env(safe-area-inset-top)) calc(0.875rem + env(safe-area-inset-right))
+    0.625rem calc(0.875rem + env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg-primary) 78%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+}
+
+.explore-shell__wordmark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.explore-shell__wordmark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.explore-shell__title {
+  flex: 1;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.explore-shell__bar .theme-toggle {
+  margin-left: auto;
+}
+
+/* ── Album panel — where album routes mount over the map ────────── */
+
+.explore-shell__panel {
+  position: absolute;
+  /* Below the top bar, above the bottom edge; safe areas respected. */
+  top: calc(3rem + env(safe-area-inset-top));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  animation: explore-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes explore-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  /* The panel scrolls as a surface; the map behind never scrolls. */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.explore-panel__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.875rem calc(1rem + env(safe-area-inset-right)) 0.875rem
+    calc(1rem + env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+}
+
+.explore-panel__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--accent-text, var(--text-primary));
+  text-decoration: none;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.explore-panel__back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-panel__heading {
+  min-width: 0;
+}
+
+.explore-panel__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.explore-panel__sub {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+/* ── Location sheet — the marker's bottom sheet, client state ───── */
+
+.explore-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  /* Closed: translated fully below the shell; the map stays interactive. */
+  transform: translateY(100%);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  visibility: hidden;
+  /* Height while open is set inline: min(60dvh, 480px). */
+}
+
+.explore-sheet--open {
+  transform: translateY(0);
+  visibility: visible;
+}
+
+/* The leaving frame keeps the sheet visible through the close animation. */
+.explore-sheet--leaving {
+  transform: translateY(100%);
+  visibility: visible;
+}
+
+.explore-sheet__grabber {
+  width: 36px;
+  height: 4px;
+  margin: 0.5rem auto 0.25rem;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.explore-sheet__close {
+  position: absolute;
+  top: 0.625rem;
+  right: calc(0.75rem + env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: 999px;
+  background: var(--bg-overlay, rgba(0, 0, 0, 0.6));
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.explore-sheet__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-sheet__cover {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+}
+
+.explore-sheet__body {
+  padding: 0.875rem calc(1rem + env(safe-area-inset-right))
+    calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.explore-sheet__city {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+}
+
+.explore-sheet__country,
+.explore-sheet__count {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.explore-sheet__albums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+
+.explore-sheet__album {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 10rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: var(--radius-md);
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 160ms ease;
+}
+
+.explore-sheet__album:hover {
+  border-color: var(--accent);
+}
+
+.explore-sheet__album-name {
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+}
+
+.explore-sheet__album-cta {
+  font-family: var(--font-caption);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ── Error state ────────────────────────────────────────────────── */
+
+.explore-shell__error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* ── Small screens — taller sheet, tighter bar ─────────────────── */
+
+@media (max-width: 640px) {
+  .explore-shell__panel {
+    top: calc(2.75rem + env(safe-area-inset-top));
+  }
+
+  .explore-sheet {
+    height: min(70dvh, 520px) !important;
+  }
+}

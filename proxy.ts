@@ -87,6 +87,7 @@ export const TOP_LEVEL_ROUTES: ReadonlySet<string> = new Set([
   'admin',
   'api',
   'contact',
+  'explore',
   'gate',
   'impressum',
   'install',
@@ -126,6 +127,9 @@ export function isKnownMissing(
   if (pathname === '/impressum') return !config.legal.enabled;
   if (pathname === '/privacy') return !privacyAvailable(config, contentDir);
   if (pathname === '/map') return !config.map;
+  // The map app (#945 fork): only its home segment is decided here, cheaply,
+  // before streaming. Deeper paths are album slugs — the page decides those.
+  if (pathname === '/explore') return !config.explore;
 
   const journal = /^\/journal\/([^/]+)\/?$/.exec(pathname);
   if (journal) {

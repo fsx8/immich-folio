@@ -125,6 +125,17 @@ export const fr: Dictionary = {
     leafletTitle: 'Une bibliothèque JavaScript pour cartes interactives',
   },
 
+  explore: {
+    home: 'Carte',
+    openMap: 'Ouvrir la carte',
+    close: 'Fermer',
+    backToMap: 'Retour à la carte',
+    viewAlbum: 'Voir l’album',
+    loadingAlbum: 'Chargement de l’album…',
+    loadFailed: 'Cet album n’a pas pu être chargé.',
+    notFound: 'Cet album n’existe pas ou n’est pas publié.',
+  },
+
   subpage: {
     collectionKicker: (index: string) => `${index} — Collection`,
     sectionsNav: 'Sections',

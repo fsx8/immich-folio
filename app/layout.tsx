@@ -136,6 +136,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   const isAdmin = isAdminPath(pathname);
+  // The map app (#945 fork): /explore renders without the portfolio chrome —
+  // the fullscreen map is the page. Only exists when the operator enabled it;
+  // proxy.ts 404s it otherwise.
+  const isExplore =
+    (config.explore && pathname === '/explore') ||
+    (config.explore && (pathname?.startsWith('/explore/') ?? false));
   const locale = resolveLocale(config.lang);
   const t = getDictionary(locale);
 
@@ -163,6 +169,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-header-dot={String(theme.headerDot)}
       data-photo-frame={theme.photoFrame}
       data-transitions={String(config.transitions)}
+      /* The map app runs fullscreen on mobile: theme-targeted CSS hooks off
+         this attribute rather than pathname checks. */
+      {...(isExplore ? { 'data-explore': 'true' } : {})}
       /* The configured starting mode is rendered server-side so the first paint
          is already right; `auto` deliberately carries no data-theme and lets the
          inline script below decide from the OS. data-default-theme is what
@@ -185,7 +194,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <I18nProvider locale={locale}>
-          {siteGated || isAdmin ? (
+          {siteGated || isAdmin || isExplore ? (
             children
           ) : (
             <>

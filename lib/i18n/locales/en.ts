@@ -125,6 +125,19 @@ export const en = {
     leafletTitle: 'A JavaScript library for interactive maps',
   },
 
+  explore: {
+    // The immersive map app (/explore): the map is the whole page and every
+    // other surface is a layer over it.
+    home: 'Map',
+    openMap: 'Open the map',
+    close: 'Close',
+    backToMap: 'Back to the map',
+    viewAlbum: 'View album',
+    loadingAlbum: 'Loading album…',
+    loadFailed: 'This album could not be loaded.',
+    notFound: 'This album does not exist or is not published.',
+  },
+
   subpage: {
     collectionKicker: (index: string) => `${index} — Collection`,
     sectionsNav: 'Sections',

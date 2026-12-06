@@ -852,6 +852,7 @@ function deriveConfig(): AppConfig {
       privacy: { enabled: false },
       map: false,
       mapTiles: resolveMapTiles(undefined, env.CARTO_API_KEY),
+      explore: false,
       transitions: false,
       scrollToTop: false,
       analytics: true,
@@ -974,6 +975,9 @@ function deriveConfig(): AppConfig {
     privacy: { enabled: settings.privacy?.enabled !== false },
     map: settings.map === true,
     mapTiles: resolveMapTiles(settings.mapTiles, env.CARTO_API_KEY),
+    // The map app is a layer on the map: without /map there is nothing to
+    // explore, so the flag alone never turns it on.
+    explore: settings.map === true && settings.explore === true,
     transitions: settings.transitions !== false,
     scrollToTop: settings.scrollToTop !== false,
     analytics: settings.analytics !== false,

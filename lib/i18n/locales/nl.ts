@@ -123,6 +123,17 @@ export const nl: Dictionary = {
     leafletTitle: 'Een JavaScript-bibliotheek voor interactieve kaarten',
   },
 
+  explore: {
+    home: 'Kaart',
+    openMap: 'Kaart openen',
+    close: 'Sluiten',
+    backToMap: 'Terug naar de kaart',
+    viewAlbum: 'Album bekijken',
+    loadingAlbum: 'Album wordt geladen…',
+    loadFailed: 'Dit album kon niet worden geladen.',
+    notFound: 'Dit album bestaat niet of is niet gepubliceerd.',
+  },
+
   subpage: {
     collectionKicker: (index: string) => `${index} — Collectie`,
     sectionsNav: 'Onderdelen',
