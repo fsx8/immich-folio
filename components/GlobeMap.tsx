@@ -167,8 +167,19 @@ export function GlobeMap({
         center: [10, 20],
         zoom: 1.4,
         attributionControl: { compact: true },
+        // The /explore shell is a fixed inset-0 box the engine mounts into
+        // before the stylesheet has its final layout; without tracking, the
+        // canvas keeps the mount-time height (a 300px strip under a
+        // viewport-filling shell). The /map page is unaffected: in normal
+        // flow it is already the right size at init.
+        trackResize: true,
       });
       mapRef.current = map;
+
+      // trackResize handles window resizes; the first stylesheet application
+      // after a dynamic engine import is not a window resize, so one
+      // explicit pass settles the fullscreen mount.
+      map.once?.('style.load', () => map.resize());
 
       // The style loads synchronously here (inline object, no fetch), but the
       // globe projection is only applied once the style is ready.
@@ -256,7 +267,7 @@ export function GlobeMap({
     <div
       ref={containerRef}
       className={className ?? (fill ? 'map-fill' : 'map-container')}
-      style={{ position: 'relative' }}
+      style={fill ? undefined : { position: 'relative' }}
       data-map-tile-provider={tileOptions.id}
       data-map-filter-tiles={tileOptions.filterTiles ? 'true' : 'false'}
     />

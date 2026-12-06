@@ -8,9 +8,12 @@
  * A marker click reports the whole location (not just an index) so the shell
  * can open the sheet without re-deriving it; the payload travels in the
  * marker's data. Popup rendering stays with the engines for the /map page.
+ * Like the /map page, a visitor who asked the OS for less motion gets the
+ * flat Leaflet renderer whatever settings.yaml says — the globe's rotation
+ * and zoom animations are motion.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { LeafletMap, type LeafletMarker } from './LeafletMap';
 import { useDictionary } from './I18nProvider';
@@ -22,6 +25,25 @@ const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
   ssr: false,
   loading: () => <div className="map-fill" />,
 });
+
+// Same pattern as MapView: subscribe to the OS motion preference so a change
+// mid-session also lands, instead of reading it once on mount.
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mql = window.matchMedia(REDUCED_MOTION);
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+
+/** True when the visitor asked the OS for less motion. False during SSR. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
 
 interface MapLocationPublic {
   city: string;
@@ -56,7 +78,8 @@ export function ExploreMap({
   onSelect: (marker: ExploreMarker) => void;
 }) {
   const t = useDictionary();
-  const renderer = resolveRenderer(tileConfig);
+  const reducedMotion = usePrefersReducedMotion();
+  const renderer = reducedMotion ? 'leaflet' : resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

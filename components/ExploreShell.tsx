@@ -59,18 +59,18 @@ export function ExploreShell({
         <span className="explore-shell__title">{t.explore.home}</span>
         <ThemeToggle />
       </header>
-      {/* Album routes mount here, over the map. When a panel is up it owns
-          the layer: the sheet steps aside rather than stacking above it. */}
-      {children ? (
-        <div className="explore-shell__panel">{children}</div>
-      ) : (
-        <LocationSheet
-          location={selected}
-          onClose={() => setSelected(null)}
-          openLabel={t.explore.viewAlbum}
-          closeLabel={t.explore.close}
-        />
-      )}
+      {/* Album routes mount here, over the map. The wrapper is always in the
+          DOM (RSC streaming comments make `children` truthy even for a null
+          page), so layering is done in CSS: the empty wrapper passes pointer
+          events through to the map and the sheet; an album page's
+          .explore-panel re-enables them. */}
+      <div className="explore-shell__panel">{children}</div>
+      <LocationSheet
+        location={selected}
+        onClose={() => setSelected(null)}
+        openLabel={t.explore.viewAlbum}
+        closeLabel={t.explore.close}
+      />
     </div>
   );
 }

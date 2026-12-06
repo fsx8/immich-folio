@@ -225,8 +225,12 @@ export function LeafletMap({
         map.fitBounds(group.getBounds().pad(0.15), fitMaxZoom ? { maxZoom: fitMaxZoom } : {});
       }
 
-      // Force Leaflet to recalculate the tile grid once laid out
+      // Force Leaflet to recalculate the tile grid once laid out. The
+      // 100 ms window also covers the /explore shell, where the engine can
+      // mount before the stylesheet has settled the fullscreen box.
       setTimeout(() => map.invalidateSize(), 100);
+      // …and again after fonts/CSS finish, for slow first paints.
+      setTimeout(() => map.invalidateSize(), 600);
       onReadyRef.current?.();
     }
 
@@ -257,7 +261,7 @@ export function LeafletMap({
     <div
       ref={containerRef}
       className={className ?? (fill ? 'map-fill' : 'map-container')}
-      style={{ position: 'relative' }}
+      style={fill ? undefined : { position: 'relative' }}
       data-map-tile-provider={tileOptions.id}
       data-map-filter-tiles={tileOptions.filterTiles ? 'true' : 'false'}
       onTouchStart={handleTouch}

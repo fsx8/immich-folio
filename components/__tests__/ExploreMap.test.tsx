@@ -69,6 +69,18 @@ const fetchMock = vi.hoisted(() =>
 
 vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
+// jsdom has no matchMedia; ExploreMap subscribes to prefers-reduced-motion
+// the same way MapView does. Reports "no reduced motion".
+vi.stubGlobal(
+  'matchMedia',
+  vi.fn((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })),
+);
+
 function renderMap(onSelect: (m: ExploreMarker) => void) {
   return render(
     <I18nProvider locale="de">
