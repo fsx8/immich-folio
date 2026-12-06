@@ -162,7 +162,13 @@ export function ExploreMap({
   }
 
   if (!locations) {
-    return <div className="map-fill" aria-hidden="true" />;
+    // Same loading notice as MapView — an empty black box would read as a
+    // broken globe during the /api/map fetch.
+    return (
+      <div className="map-fill explore-shell__loading">
+        <p role="status">{t.map.loading}</p>
+      </div>
+    );
   }
   return renderer === 'globe' ? (
     <GlobeMap markers={markers} tileConfig={tileConfig} fill onMarkerSelect={onSelectRef} />

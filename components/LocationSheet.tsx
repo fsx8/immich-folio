@@ -5,6 +5,9 @@
  * fork): cover photo, city heading, photo count and the location's albums.
  * Client state on the shell, no history entry — the map stays the base layer
  * and Back/Escape/swipe-down close it rather than leaving /explore.
+ *
+ * While an album panel is up (suppressed) the sheet is fully out of the way:
+ * not rendered, no Escape listener — the panel owns the layer.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,7 +27,14 @@ export interface SelectedLocation {
 interface LocationSheetProps {
   location: SelectedLocation | null;
   onClose: () => void;
-  /** The album card's accessible name, and the sheet's own aria labels. */
+  /** True while an album panel owns the layer; the sheet renders nothing. */
+  suppressed?: boolean;
+  /**
+   * The dialog's accessible name — the location it is about (city, or the
+   * country when there is no city), not a generic "Map".
+   */
+  locationName?: string;
+  /** The album card's CTA text. */
   openLabel: string;
   closeLabel: string;
 }
@@ -36,7 +46,14 @@ interface LocationSheetProps {
  */
 const SHEET_HEIGHT = 'min(60dvh, 480px)';
 
-export function LocationSheet({ location, onClose, openLabel, closeLabel }: LocationSheetProps) {
+export function LocationSheet({
+  location,
+  onClose,
+  suppressed = false,
+  locationName,
+  openLabel,
+  closeLabel,
+}: LocationSheetProps) {
   const t = useDictionary();
   // Rendered while the close animation plays; null when fully closed.
   const [leaving, setLeaving] = useState<SelectedLocation | null>(null);
@@ -49,26 +66,42 @@ export function LocationSheet({ location, onClose, openLabel, closeLabel }: Loca
     onClose();
   }, [location, onClose]);
 
-  // Escape closes. The map behind stays interactive for pointer users, but a
-  // keyboard user must be able to dismiss the layer they opened.
+  const shown = location ?? leaving;
+  const isLeaving = !location && !!leaving;
+
+  // Move focus into the sheet on a real open transition (closed → open,
+  // after mount). Focus *restoration* is the shell's job — it knows the
+  // opener and restores after this component's DOM has settled. A plain
+  // mount with the sheet already open moves no focus at all.
+  const wasOpenRef = useRef<boolean | null>(null);
   useEffect(() => {
-    if (!location) return;
+    // null = initial mount: record the state, move no focus.
+    if (wasOpenRef.current === null) {
+      wasOpenRef.current = !!location;
+      return;
+    }
+    if (location && !wasOpenRef.current) {
+      closeBtnRef.current?.focus();
+    }
+    wasOpenRef.current = !!location;
+  }, [location]);
+
+  // Escape closes. The map behind stays interactive for pointer users, but a
+  // keyboard user must be able to dismiss the layer they opened. Not bound
+  // while suppressed — the album panel owns the layer then.
+  useEffect(() => {
+    if (!location || suppressed) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [location, close]);
-
-  // Focus lands on the close button when the sheet opens, and returns to the
-  // marker layer when it closes.
-  useEffect(() => {
-    if (location) closeBtnRef.current?.focus();
-  }, [location]);
+  }, [location, suppressed, close]);
 
   // Touch drag-to-dismiss: translate the sheet with the finger; past a
-  // threshold the close fires. Pointer events only — the map behind never
-  // sees this gesture.
+  // threshold the close fires. The gesture lives on the grabber strip only
+  // (touch-action: none there) so dragging sheet content scrolls the content
+  // instead of fighting the dismiss.
   const onTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
     dragStateRef.current = { startY: touch.clientY, delta: 0 };
@@ -94,8 +127,7 @@ export function LocationSheet({ location, onClose, openLabel, closeLabel }: Loca
     if (state.delta > 80) close();
   };
 
-  const shown = location ?? leaving;
-  const isLeaving = !location && !!leaving;
+  if (suppressed) return null;
 
   return (
     <section
@@ -104,15 +136,22 @@ export function LocationSheet({ location, onClose, openLabel, closeLabel }: Loca
       style={{ height: shown ? SHEET_HEIGHT : undefined }}
       aria-hidden={!shown}
       {...(shown
-        ? { role: 'dialog' as const, 'aria-modal': 'false', 'aria-label': t.explore.home }
+        ? {
+            role: 'dialog' as const,
+            'aria-modal': 'false',
+            'aria-label': locationName ?? t.explore.home,
+          }
         : {})}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
     >
       {shown && (
         <>
-          <div className="explore-sheet__grabber" aria-hidden="true" />
+          <div
+            className="explore-sheet__grabber"
+            aria-hidden="true"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          />
           <button
             ref={closeBtnRef}
             type="button"

@@ -100,25 +100,15 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
-  /* The wrapper is always mounted (see ExploreShell); with no album page it
-     must not shadow the map or the sheet. An .explore-panel child switches
-     the surface back on. */
+}
+
+/* The wrapper is always mounted (ExploreShell); without an album page it
+   must not shadow the map or the sheet. data-panel-open is rendered by the
+   shell — a :has()-free signal, so the panel never depends on a selector an
+   older browser may lack. */
+.explore-shell__panel:not([data-panel-open]) {
   pointer-events: none;
   visibility: hidden;
-  animation: explore-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.explore-shell__panel:has(.explore-panel) {
-  pointer-events: auto;
-  visibility: visible;
-}
-
-/* An album page owns the layer while it is up: the sheet — which sits at a
-   higher z-index so it can cover the map — would otherwise stay visible
-   below/through the panel. Hidden, not closed: its shell state survives, so
-   Back returns to the map with the location sheet still in place. */
-.explore-shell__panel:has(.explore-panel) ~ .explore-sheet {
-  display: none;
 }
 
 @keyframes explore-panel-in {
@@ -140,6 +130,10 @@
   /* The panel scrolls as a surface; the map behind never scrolls. */
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* On the panel itself, not the wrapper: the wrapper mounts once with the
+     shell, so an animation there plays once on /explore and never again on
+     album navigation. */
+  animation: explore-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .explore-panel__header {
@@ -229,6 +223,14 @@
   border-radius: 2px;
   background: var(--text-secondary);
   opacity: 0.55;
+  /* The drag-to-dismiss gesture lives here alone: with the default
+     touch-action a downward drag would scroll the sheet body and translate
+     the sheet at the same time. */
+  touch-action: none;
+  /* Fatten the touch target to ~32px without moving the visible bar. */
+  padding: 14px 0;
+  background-clip: content-box;
+  box-sizing: content-box;
 }
 
 .explore-sheet__close {
@@ -314,7 +316,7 @@
   color: var(--text-secondary);
 }
 
-/* ── Error state ────────────────────────────────────────────────── */
+/* ── Error / loading states ─────────────────────────────────────── */
 
 .explore-shell__error {
   position: absolute;
@@ -325,6 +327,52 @@
   padding: 2rem;
   text-align: center;
   color: var(--text-secondary);
+}
+
+.explore-shell__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+/* ── Album skeleton — the panel frame while an album streams ────── */
+
+.explore-skeleton__line {
+  height: 1rem;
+  width: 8rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-secondary) 25%, transparent);
+}
+
+.explore-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns, 3), 1fr);
+  gap: 0.75rem;
+  padding: 1rem calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-left));
+}
+
+.explore-skeleton__tile {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-secondary) 15%, transparent);
+  animation: explore-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes explore-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore-skeleton__tile {
+    animation: none;
+  }
 }
 
 /* ── Small screens — taller sheet, tighter bar ─────────────────── */

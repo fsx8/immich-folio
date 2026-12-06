@@ -198,10 +198,11 @@ export function LeafletMap({
             }
             if (onMarkerSelectRef.current) {
               // App mode: the caller owns the click, the engine opens no
-              // popup of its own.
+              // popup of its own. The index is captured at bind time (see
+              // GlobeMap for why not indexOf at click time).
+              const index = current.indexOf(m);
               marker.on('add', () =>
                 marker.getElement()?.addEventListener('click', () => {
-                  const index = markersRef.current.indexOf(m);
                   if (index >= 0) onMarkerSelectRef.current?.(index);
                 }),
               );

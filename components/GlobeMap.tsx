@@ -179,7 +179,7 @@ export function GlobeMap({
       // trackResize handles window resizes; the first stylesheet application
       // after a dynamic engine import is not a window resize, so one
       // explicit pass settles the fullscreen mount.
-      map.once?.('style.load', () => map.resize());
+      map.once('style.load', () => map.resize());
 
       // The style loads synchronously here (inline object, no fetch), but the
       // globe projection is only applied once the style is ready.
@@ -211,6 +211,12 @@ export function GlobeMap({
       const bounds = new maplibregl.LngLatBounds();
 
       for (const m of current) {
+        // The index at bind time. Click closures resolve against the current
+        // markersRef, but the array's content-keyed rebuild means a captured
+        // index stays correct for everything the visitor sees; resolving by
+        // object identity (indexOf) would die on the first refetch that
+        // re-created equal-content markers.
+        const index = current.indexOf(m);
         const el = document.createElement('div');
         el.innerHTML = m.html;
         if (m.label) {
@@ -225,7 +231,6 @@ export function GlobeMap({
           // as an activatable control.
           el.setAttribute('role', 'button');
           el.addEventListener('click', () => {
-            const index = markersRef.current.indexOf(m);
             if (index >= 0) onMarkerSelectRef.current?.(index);
           });
         } else if (m.popupHtml) {

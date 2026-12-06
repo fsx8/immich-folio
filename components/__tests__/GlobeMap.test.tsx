@@ -71,6 +71,8 @@ const maplibregl = vi.hoisted(() => {
     on(_event: string, listener: () => void) {
       readyListeners.push(listener);
     }
+    once(_event: string, _listener: () => void) {}
+    resize() {}
     addControl(_control: unknown, _position?: string) {}
     jumpTo() {}
     fitBounds() {}

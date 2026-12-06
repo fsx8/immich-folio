@@ -58,9 +58,11 @@ const maplibregl = vi.hoisted(() => {
     removed = false;
     constructor(public options: Record<string, unknown>) {}
     on() {}
+    once() {}
     addControl() {}
     jumpTo() {}
     fitBounds() {}
+    resize() {}
     remove() {
       this.removed = true;
     }

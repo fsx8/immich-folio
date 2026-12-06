@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { useEffect, useRef, useState } from 'react';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { I18nProvider } from '@/components/I18nProvider';
 import { LocationSheet } from '@/components/LocationSheet';
@@ -25,12 +26,15 @@ const location = {
   ],
 };
 
-function renderSheet(props: Partial<Parameters<typeof LocationSheet>[0]> = {}) {
+function renderSheet(
+  props: Partial<Parameters<typeof LocationSheet>[0]> & { location?: unknown } = {},
+) {
   const onClose = vi.fn();
   const view = render(
     <I18nProvider locale="de">
       <LocationSheet
         location={props.location === null ? null : location}
+        locationName={location.city}
         onClose={onClose}
         openLabel="Album ansehen"
         closeLabel="Schließen"
@@ -47,7 +51,8 @@ describe('LocationSheet', () => {
   it('renders the location with its albums as /explore links', () => {
     const { getByRole, getAllByRole } = renderSheet();
 
-    expect(getByRole('dialog').getAttribute('aria-label')).toBe('Karte');
+    // The dialog is named for the location it is about, not generically.
+    expect(getByRole('dialog').getAttribute('aria-label')).toBe('Gdańsk');
     const links = getAllByRole('link');
     expect(links).toHaveLength(2);
     // Every album opens under /explore: the shell stays mounted, Back
@@ -57,36 +62,109 @@ describe('LocationSheet', () => {
     expect(links[0].textContent).toContain('Ostsee');
   });
 
-  it('closes via the close button and Escape, without touching history', () => {
-    const { getByRole } = renderSheet();
+  it('moves focus into the sheet on open; the shell restores it on close', () => {
+    // A stateful stand-in for ExploreShell's contract: record the opener at
+    // select time, restore it in an effect after close (not synchronously —
+    // the sheet's leaving-state re-render resets focus after a synchronous
+    // restore).
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const openerRef = useRef<HTMLElement | null>(null);
+      const wasOpenRef = useRef(false);
+      useEffect(() => {
+        if (!open && wasOpenRef.current) openerRef.current?.focus?.();
+        wasOpenRef.current = open;
+      }, [open]);
+      return (
+        <I18nProvider locale="de">
+          <button
+            type="button"
+            data-testid="opener"
+            onClick={() => {
+              openerRef.current = document.activeElement as HTMLElement | null;
+              setOpen(true);
+            }}
+          >
+            opener
+          </button>
+          <LocationSheet
+            location={open ? location : null}
+            locationName={location.city}
+            onClose={() => setOpen(false)}
+            openLabel="Album ansehen"
+            closeLabel="Schließen"
+          />
+        </I18nProvider>
+      );
+    }
 
+    const { getByTestId, getByRole } = render(<Harness />);
+
+    // Keyboard flow: Tab to the marker, press Enter. The marker is the
+    // activeElement at select time — exactly what the shell records.
+    const opener = getByTestId('opener');
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.activeElement).toBe(getByRole('button', { name: 'Schließen' }));
+
+    // Close: focus restored to the opener — no drop to <body>.
     fireEvent.click(getByRole('button', { name: 'Schließen' }));
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('does not steal focus when mounted with the sheet already open', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+
+    // A plain mount (no open transition) must not yank focus.
+    const { getByRole } = renderSheet();
+    expect(document.activeElement).toBe(opener);
+    expect(getByRole('dialog')).not.toBeNull();
+    opener.remove();
+  });
+
+  it('closes via Escape without touching history', () => {
+    const { onClose } = renderSheet();
+
     pressEscape();
-    // Both events fired the callback; no history API was touched — the
-    // sheet is client state, so Back never closes it.
+    expect(onClose).toHaveBeenCalled();
+    // No history API was touched — the sheet is client state, so Back
+    // never closes it.
     expect(window.history.length).toBe(1);
   });
 
-  it('closes on a downward drag past the threshold', () => {
+  it('is fully absent while suppressed (album panel owns the layer)', () => {
+    const { container } = renderSheet({ suppressed: true });
+    expect(container.querySelector('.explore-sheet')).toBeNull();
+  });
+
+  it('does not close on Escape while suppressed', () => {
+    const { onClose } = renderSheet({ suppressed: true });
+    pressEscape();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes on a downward drag past the threshold (gesture lives on the grabber)', () => {
     const { onClose, container } = renderSheet();
-    const sheet = container.querySelector<HTMLElement>('.explore-sheet')!;
+    const grabber = container.querySelector<HTMLElement>('.explore-sheet__grabber')!;
 
     const touch = (y: number) => ({ clientY: y }) as React.Touch;
-    fireEvent.touchStart(sheet, { touches: [touch(200)] });
-    fireEvent.touchMove(sheet, { touches: [touch(320)] });
-    fireEvent.touchEnd(sheet, { touches: [] });
+    fireEvent.touchStart(grabber, { touches: [touch(200)] });
+    fireEvent.touchMove(grabber, { touches: [touch(320)] });
+    fireEvent.touchEnd(grabber, { touches: [] });
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('stays open on a small drag (below the threshold)', () => {
     const { onClose, container } = renderSheet();
-    const sheet = container.querySelector<HTMLElement>('.explore-sheet')!;
+    const grabber = container.querySelector<HTMLElement>('.explore-sheet__grabber')!;
 
     const touch = (y: number) => ({ clientY: y }) as React.Touch;
-    fireEvent.touchStart(sheet, { touches: [touch(200)] });
-    fireEvent.touchMove(sheet, { touches: [touch(230)] });
-    fireEvent.touchEnd(sheet, { touches: [] });
+    fireEvent.touchStart(grabber, { touches: [touch(200)] });
+    fireEvent.touchMove(grabber, { touches: [touch(230)] });
+    fireEvent.touchEnd(grabber, { touches: [] });
 
     expect(onClose).not.toHaveBeenCalled();
   });

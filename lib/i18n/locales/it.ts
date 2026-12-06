@@ -125,12 +125,9 @@ export const it: Dictionary = {
 
   explore: {
     home: 'Mappa',
-    openMap: 'Apri la mappa',
     close: 'Chiudi',
     backToMap: 'Torna alla mappa',
     viewAlbum: 'Vedi album',
-    loadingAlbum: 'Caricamento album…',
-    loadFailed: 'Impossibile caricare questo album.',
     notFound: 'Questo album non esiste o non è pubblicato.',
   },
 

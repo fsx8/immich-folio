@@ -18,7 +18,6 @@
 import type { Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { getConfig } from '@/lib/config';
-import { getServerDictionary } from '@/lib/i18n/server';
 import { ExploreShell } from '@/components/ExploreShell';
 import './explore.css';
 
@@ -36,9 +35,8 @@ export default async function ExploreLayout({ children }: { children: React.Reac
   const config = getConfig();
   if (!config.explore) notFound();
 
-  const t = getServerDictionary();
   return (
-    <div className="explore" data-explore-title={t.explore.home}>
+    <div className="explore">
       <ExploreShell tileConfig={config.mapTiles}>{children}</ExploreShell>
     </div>
   );

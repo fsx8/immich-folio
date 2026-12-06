@@ -169,4 +169,23 @@ describe('ExploreMap (app-mode marker contract)', () => {
     expect(captured.length).toBe(0);
     expect(container.textContent).toContain('503');
   });
+
+  it('shows the loading notice while /api/map is in flight', async () => {
+    let resolveFetch: (v: ApiResponse) => void = () => {};
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<ApiResponse>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+
+    const { container, unmount } = renderMap(vi.fn());
+    await waitFor(() => expect(container.querySelector('.explore-shell__loading')).not.toBeNull());
+    expect(container.textContent).toContain('Karte wird geladen');
+    expect(captured.length).toBe(0);
+
+    resolveFetch({ ok: true, json: async () => [location(1)], text: async () => '' });
+    await waitFor(() => expect(captured.length).toBe(1));
+    unmount();
+  });
 });

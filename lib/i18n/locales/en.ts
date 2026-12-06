@@ -127,14 +127,12 @@ export const en = {
 
   explore: {
     // The immersive map app (/explore): the map is the whole page and every
-    // other surface is a layer over it.
+    // other surface is a layer over it. Load errors reuse t.map.* so the
+    // wording stays identical to the /map page.
     home: 'Map',
-    openMap: 'Open the map',
     close: 'Close',
     backToMap: 'Back to the map',
     viewAlbum: 'View album',
-    loadingAlbum: 'Loading album…',
-    loadFailed: 'This album could not be loaded.',
     notFound: 'This album does not exist or is not published.',
   },
 

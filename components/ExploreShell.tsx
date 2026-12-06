@@ -16,13 +16,12 @@
  * yields to the album panel when one mounts, so the two layers never stack.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ExploreMap, type ExploreMarker } from './ExploreMap';
 import { LocationSheet, type SelectedLocation } from './LocationSheet';
 import { ThemeToggle } from './ThemeToggle';
 import { useDictionary } from './I18nProvider';
-export type { SelectedLocation };
 
 export function ExploreShell({
   tileConfig,
@@ -33,10 +32,44 @@ export function ExploreShell({
 }) {
   const t = useDictionary();
   const [selected, setSelected] = useState<SelectedLocation | null>(null);
+  // The album panel is "open" whenever this segment renders an album page.
+  // RSC streaming comments make `children` truthy even for the null
+  // /explore page, so React cannot tell the layers apart — the wrapper
+  // carries data-panel-open instead, and the CSS keys visibility off that
+  // attribute. An attribute rather than :has() so the panel never depends
+  // on a selector an older browser might not implement.
+  const panelOpen = children !== null && children !== undefined && children !== false;
+  // Where focus came from when the sheet opened: the element active the
+  // moment a marker is selected (the marker itself). Restored in an effect
+  // when the sheet closes — an effect, not inline in close(), because the
+  // sheet's leaving-state re-render resets focus after a synchronous
+  // restore, and a keyboard/SR visitor must not drop to <body> mid-page.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasSelectedRef = useRef(false);
 
   // The marker carries exactly the /api/map payload this sheet renders;
-  // ExploreMap has already resolved it per location.
-  const onSelect = useMemo(() => (marker: ExploreMarker) => setSelected(marker.location), []);
+  // ExploreMap has already resolved it per location. Selecting is the open
+  // transition: record the opener, then let the sheet move focus in.
+  const onSelect = useMemo(
+    () => (marker: ExploreMarker) => {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      setSelected(marker.location);
+    },
+    [],
+  );
+
+  const closeSheet = useCallback(() => setSelected(null), []);
+
+  // Focus restore: after `selected` flips to null and React has settled the
+  // sheet's leaving animation state, hand focus back to the opener (usually
+  // the marker). A gone opener (refetch) makes focus() a no-op — fine.
+  useEffect(() => {
+    if (!selected && wasSelectedRef.current) {
+      openerRef.current?.focus?.();
+      openerRef.current = null;
+    }
+    wasSelectedRef.current = !!selected;
+  }, [selected]);
 
   return (
     <div className="explore-shell">
@@ -59,15 +92,22 @@ export function ExploreShell({
         <span className="explore-shell__title">{t.explore.home}</span>
         <ThemeToggle />
       </header>
-      {/* Album routes mount here, over the map. The wrapper is always in the
-          DOM (RSC streaming comments make `children` truthy even for a null
-          page), so layering is done in CSS: the empty wrapper passes pointer
-          events through to the map and the sheet; an album page's
-          .explore-panel re-enables them. */}
-      <div className="explore-shell__panel">{children}</div>
+      {/* Album routes mount here, over the map. Empty on /explore itself,
+          where the wrapper passes pointer events through to the map and the
+          sheet (see explore.css). */}
+      <div className="explore-shell__panel" data-panel-open={panelOpen || undefined}>
+        {children}
+      </div>
       <LocationSheet
         location={selected}
-        onClose={() => setSelected(null)}
+        // An album page owns the layer while it is up: clearing the sheet
+        // behind the panel keeps the two from stacking and stops Escape on
+        // the panel from mutating a hidden layer. Back re-renders /explore
+        // with the sheet cleared — the map is the state the visitor returns
+        // to, which is the convention of every surface here.
+        onClose={closeSheet}
+        suppressed={panelOpen}
+        locationName={selected ? selected.city || selected.country : undefined}
         openLabel={t.explore.viewAlbum}
         closeLabel={t.explore.close}
       />
