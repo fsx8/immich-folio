@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, waitFor, act } from '@testing-library/react';
+import { useEffect, useState } from 'react';
 import { I18nProvider } from '@/components/I18nProvider';
 import { ExploreMap, type ExploreMarker } from '@/components/ExploreMap';
 import type { LeafletMarker } from '@/components/LeafletMap';
@@ -11,8 +12,9 @@ import type { LeafletMarker } from '@/components/LeafletMap';
  * select reports the whole location with its stable id, and an API failure
  * renders the error surface instead of an empty map.
  *
- * LeafletMap is mocked at the module boundary: ExploreMap's job is the data
- * plumbing, and the engines' own click wiring is covered by their own tests.
+ * Both engines are mocked at the module boundary: ExploreMap's job is the
+ * data plumbing, and the engines' own click wiring is covered by their own
+ * tests.
  */
 
 interface CapturedProps {
@@ -30,6 +32,48 @@ vi.mock('@/components/LeafletMap', () => ({
   LeafletMap: (props: CapturedProps) => {
     captured.push(props);
     return null;
+  },
+}));
+
+// ExploreMap loads the globe with next/dynamic. Same minimal mock as
+// MapViewRecovery.test.tsx: renders the fallback div until the loader
+// settles, then swaps the module's component in — React's thrown-thenable
+// suspension does not flush under the test renderer.
+const globeProps = vi.hoisted(() => vi.fn());
+
+vi.mock('next/dynamic', () => {
+  const mockDynamic = (loader: () => Promise<unknown>) => {
+    const fallback = () => <div className="map-fill" />;
+    type ComponentFn = (props: Record<string, unknown>) => React.ReactElement | null;
+    function DynamicComponent(props: Record<string, unknown>) {
+      const [mod, setMod] = useState<null | ComponentFn>(null);
+      useEffect(() => {
+        if (mod) return;
+        let alive = true;
+        Promise.resolve()
+          .then(loader)
+          .then((m: unknown) => {
+            const resolved = m as Record<string, unknown>;
+            const Component = (resolved?.GlobeMap ?? resolved) as ComponentFn;
+            if (alive && typeof Component === 'function') setMod(() => Component);
+          });
+        return () => {
+          alive = false;
+        };
+      });
+      if (!mod) return fallback();
+      const C = mod;
+      return <C {...props} />;
+    }
+    return DynamicComponent;
+  };
+  return { default: mockDynamic };
+});
+
+vi.mock('@/components/GlobeMap', () => ({
+  GlobeMap: (props: CapturedProps) => {
+    globeProps(props);
+    return <div className="map-fill" data-testid="globe-map" />;
   },
 }));
 
@@ -71,14 +115,16 @@ const fetchMock = vi.hoisted(() =>
 vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
 // jsdom has no matchMedia; ExploreMap subscribes to prefers-reduced-motion
-// the same way MapView does. Reports "no reduced motion"; the listener list
-// is module-level so a test can flip the OS preference mid-flight.
+// the same way MapView does. The mock reads a writable store, so a test can
+// flip the OS preference mid-flight and useSyncExternalStore re-reads it —
+// the same pattern MapViewRecovery.test.tsx uses for MapView.
+let reducedMotion = false;
 const listeners: (() => void)[] = [];
 
 vi.stubGlobal(
   'matchMedia',
   vi.fn((query: string) => ({
-    matches: false,
+    matches: query.includes('reduce') ? reducedMotion : false,
     media: query,
     addEventListener: (_: string, listener: () => void) => listeners.push(listener),
     removeEventListener: (_: string, listener: () => void) => {
@@ -88,10 +134,18 @@ vi.stubGlobal(
   })),
 );
 
-function renderMap(onSelect: (m: ExploreMarker) => void) {
+function flipReducedMotion() {
+  reducedMotion = !reducedMotion;
+  for (const listener of listeners) listener();
+}
+
+function renderMap(
+  onSelect: (m: ExploreMarker) => void,
+  renderer: 'globe' | 'leaflet' = 'leaflet',
+) {
   return render(
     <I18nProvider locale="de">
-      <ExploreMap tileConfig={{ renderer: 'leaflet' } as never} onSelect={onSelect} />
+      <ExploreMap tileConfig={{ renderer } as never} onSelect={onSelect} />
     </I18nProvider>,
   );
 }
@@ -99,6 +153,8 @@ function renderMap(onSelect: (m: ExploreMarker) => void) {
 describe('ExploreMap (app-mode marker contract)', () => {
   beforeEach(() => {
     captured.length = 0;
+    globeProps.mockClear();
+    reducedMotion = false;
     listeners.length = 0;
     fetchMock.mockClear();
     fetchMock.mockImplementation(async () => ({
@@ -198,32 +254,66 @@ describe('ExploreMap (app-mode marker contract)', () => {
   it('keeps an API error when the renderer preference flips (no retry loop exists)', async () => {
     // An HTTP failure, not a rejection: the load() path that maps the status
     // to t.map.loadFailed(status). The rejection path lands on initFailed,
-    // which is the message the engine-error test already covers.
+    // which is the message the engine-error test already covers. Starts from
+    // the globe so the flip genuinely swaps the engines and reruns the
+    // [renderer] effect — this test guards that the effect clears renderer
+    // errors ONLY, so it must actually fire with an API error on screen.
     fetchMock.mockImplementation(async () => ({
       ok: false,
       status: 503,
       json: async () => [],
       text: async () => 'down',
     }));
-    const { container } = renderMap(vi.fn());
+    const { container } = renderMap(vi.fn(), 'globe');
 
     // The fetch failed before any engine mounted: the API error shows.
     await waitFor(() => expect(container.querySelector('.explore-shell__error')).not.toBeNull());
     expect(container.textContent).toContain('Kartendaten konnten nicht geladen werden (503)');
     expect(captured.length).toBe(0);
+    expect(container.querySelector('[data-testid="globe-map"]')).toBeNull();
 
     // A mid-session flip re-runs the [renderer] effect — it must retire
     // renderer errors only. locations is still null and nothing refetches
     // /api/map, so clearing the API error would trade the message for a
-    // loading notice that never resolves.
+    // loading notice that never resolves. Awaited act: the flip's re-render
+    // and the effect must have settled before asserting (the flip is what
+    // the fix targets — Greptile review).
     await act(async () => {
-      for (const listener of listeners) listener();
+      flipReducedMotion();
     });
 
     expect(container.querySelector('.explore-shell__error')).not.toBeNull();
     expect(container.textContent).toContain('Kartendaten konnten nicht geladen werden (503)');
     // No engine mounted, so there is nothing to swap beneath the message.
     expect(captured.length).toBe(0);
+    expect(container.querySelector('[data-testid="globe-map"]')).toBeNull();
+  });
+
+  it('clears a renderer error and swaps globe→leaflet when the preference flips', async () => {
+    // The live counterpart: a real engine mounted, a real renderer error,
+    // and a flip that must clear it and give the replacement a fresh init.
+    // Without the awaited act the assertions would race the re-render
+    // (same flush MapViewRecovery.test.tsx needed).
+    const { container } = renderMap(vi.fn(), 'globe');
+
+    await waitFor(() => expect(globeProps).toHaveBeenCalled());
+    // The globe's init fails: the surface takes over the shell.
+    const onError = globeProps.mock.calls[0][0].onError;
+    expect(onError).toBeTypeOf('function');
+    onError();
+    await waitFor(() => expect(container.querySelector('.explore-shell__error')).not.toBeNull());
+    expect(container.textContent).toContain('Karte konnte nicht initialisiert werden');
+
+    // Reduced motion on mid-session: renderer becomes 'leaflet', the
+    // [renderer] effect retires the renderer-sourced error, and Leaflet
+    // mounts fresh beneath no error.
+    await act(async () => {
+      flipReducedMotion();
+    });
+
+    expect(container.querySelector('.explore-shell__error')).toBeNull();
+    expect(captured.length).toBe(1);
+    expect(container.textContent).not.toContain('Karte konnte nicht initialisiert werden');
   });
 
   it('shows the loading notice while /api/map is in flight', async () => {
