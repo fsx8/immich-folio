@@ -69,6 +69,33 @@ export function LocationSheet({
   const shown = location ?? leaving;
   const isLeaving = !location && !!leaving;
 
+  // The leaving frame leaves: `leaving` is cleared when the exit finishes.
+  // transitionend never fires without a transition (reduced motion and other
+  // no-transition setups), so the timeout is the same one the close
+  // animation would have run on — whichever signals first wins, and the
+  // guard keeps an earlier exit's completion from hiding a sheet that has
+  // already been re-opened. Without this the dismissed sheet stayed in the
+  // DOM forever: aria-hidden="false", a dialog role and focusable album
+  // links an offscreen frame kept in the tab order.
+  useEffect(() => {
+    if (!isLeaving) return;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      // An earlier exit must not clear a sheet opened since — only retire
+      // the leaving frame when no new location has taken the layer.
+      setLeaving((current) => (current && !location ? null : current));
+    };
+    const el = sheetRef.current;
+    el?.addEventListener('transitionend', finish, { once: true });
+    const timer = window.setTimeout(finish, 300);
+    return () => {
+      el?.removeEventListener('transitionend', finish);
+      window.clearTimeout(timer);
+    };
+  }, [isLeaving, location]);
+
   // Move focus into the sheet on a real open transition (closed → open,
   // after mount). Focus *restoration* is the shell's job — it knows the
   // opener and restores after this component's DOM has settled. A plain
@@ -134,7 +161,14 @@ export function LocationSheet({
       ref={sheetRef}
       className={`explore-sheet${shown ? ' explore-sheet--open' : ''}${isLeaving ? ' explore-sheet--leaving' : ''}`}
       style={{ height: shown ? SHEET_HEIGHT : undefined }}
-      aria-hidden={!shown}
+      // Hidden while leaving too: the frame exists only to paint the exit,
+      // and inert (below) plus aria-hidden keep its links out of the tab
+      // order and the a11y tree while it does.
+      aria-hidden={!shown || isLeaving}
+      // While leaving, the offscreen sheet keeps its focusable links out of
+      // the tab order and out of the accessibility tree — inert, so the map
+      // behind stays interactive and no focus trap is needed.
+      {...(isLeaving ? ({ inert: true } as React.HTMLAttributes<HTMLElement>) : {})}
       {...(shown
         ? {
             role: 'dialog' as const,

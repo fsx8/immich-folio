@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect, useRef, useState } from 'react';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { I18nProvider } from '@/components/I18nProvider';
 import { LocationSheet } from '@/components/LocationSheet';
 
@@ -132,6 +132,89 @@ describe('LocationSheet', () => {
     // No history API was touched — the sheet is client state, so Back
     // never closes it.
     expect(window.history.length).toBe(1);
+  });
+
+  /**
+   * The shell's contract: the sheet keeps its content while the close
+   * animation plays (leaving), and the shell nulls `location` right away.
+   * renderSheet alone cannot model that — its onClose is a bare spy — so
+   * these tests render against a location that actually flips.
+   */
+  function renderLifecycle() {
+    const onClose = vi.fn();
+    const ui = (loc: typeof location | null) => (
+      <I18nProvider locale="de">
+        <LocationSheet
+          location={loc}
+          locationName={location.city}
+          onClose={onClose}
+          openLabel="Album ansehen"
+          closeLabel="Schließen"
+        />
+      </I18nProvider>
+    );
+    const view = render(ui(location));
+    return { ...view, rerender: (loc: typeof location | null) => view.rerender(ui(loc)) };
+  }
+
+  it('retires the dismissed sheet once the exit ends', () => {
+    const { container, rerender } = renderLifecycle();
+
+    pressEscape();
+    rerender(null);
+
+    // During the exit the frame keeps the sheet painted, but inert: its
+    // links leave the tab order and the dialog leaves the a11y tree.
+    const leaving = container.querySelector<HTMLElement>('.explore-sheet')!;
+    expect(leaving.getAttribute('inert')).toBe('');
+    expect(leaving.getAttribute('aria-hidden')).toBe('true');
+    expect(leaving.getAttribute('role')).toBe('dialog');
+
+    // The exit's transition completes; nothing dialog-shaped remains.
+    fireEvent.transitionEnd(leaving);
+    const gone = container.querySelector('.explore-sheet')!;
+    expect(gone.getAttribute('inert')).toBeNull();
+    expect(gone.getAttribute('role')).toBeNull();
+    expect(gone.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('retires the dismissed sheet on a timeout when no transitionend fires', () => {
+    // Reduced motion (or any no-transition setup) never sends
+    // transitionend — the completion timeout is what ends the exit.
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = renderLifecycle();
+
+      pressEscape();
+      rerender(null);
+      expect(container.querySelector('.explore-sheet')!.getAttribute('inert')).toBe('');
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      const gone = container.querySelector('.explore-sheet')!;
+      expect(gone.getAttribute('inert')).toBeNull();
+      expect(gone.getAttribute('role')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a re-opened sheet when a stale exit completion arrives', () => {
+    const { container, rerender } = renderLifecycle();
+
+    pressEscape();
+    rerender(null);
+    // The visitor taps another marker before the exit finished.
+    rerender(location);
+
+    // The late completion signal from the earlier exit must not disturb
+    // the sheet now open: it stays a real, interactive dialog.
+    fireEvent.transitionEnd(container.querySelector('.explore-sheet')!);
+    const sheet = container.querySelector('.explore-sheet')!;
+    expect(sheet.getAttribute('role')).toBe('dialog');
+    expect(sheet.getAttribute('inert')).toBeNull();
+    expect(sheet.getAttribute('aria-hidden')).toBe('false');
   });
 
   it('is fully absent while suppressed (album panel owns the layer)', () => {
