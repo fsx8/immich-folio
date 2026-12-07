@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, act } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { I18nProvider } from '@/components/I18nProvider';
 import { de } from '@/lib/i18n/locales/de';
@@ -142,7 +142,11 @@ describe('MapView renderer error recovery (#945 review)', () => {
 
     // The visitor turns reduced motion on mid-session: the engine swaps, the
     // stale renderer error is cleared, and Leaflet gets a fresh mount.
-    flipReducedMotion();
+    // Awaited act: the flip's re-render and the [renderer] effect must have
+    // settled before anything is asserted (CodeRabbit review).
+    await act(async () => {
+      flipReducedMotion();
+    });
     await screen.findByTestId('leaflet-map');
     expect(screen.queryByText(de.map.initFailed)).toBeNull();
   });
@@ -161,11 +165,13 @@ describe('MapView renderer error recovery (#945 review)', () => {
     // The API fails before any engine mounts: locations stays null, the
     // error gate renders, and no engine testid ever appears.
     await screen.findByText(de.map.initFailed);
-    flipReducedMotion();
-    // The flip reran the [renderer] effect with an API error on screen and
-    // the gate still shows the message: the effect ran and cleared nothing
-    // (source: 'api'). locations is still null, so the swap renders the
-    // error gate rather than a mounted engine.
+    // Awaited act: the flip must have rerun the [renderer] effect before the
+    // assertions below — otherwise they check the pre-flip DOM (CodeRabbit
+    // review). With the flush in place the test genuinely guards that the
+    // effect clears renderer errors only (source: 'api' stays on screen).
+    await act(async () => {
+      flipReducedMotion();
+    });
     expect(screen.getByText(de.map.initFailed)).toBeTruthy();
     expect(screen.queryByTestId('globe-map')).toBeNull();
     expect(screen.queryByTestId('leaflet-map')).toBeNull();
