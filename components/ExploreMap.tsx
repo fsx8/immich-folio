@@ -153,6 +153,18 @@ export function ExploreMap({
     };
   }, [locations, onSelect]);
 
+  // A renderer swap (the reduced-motion hook is reactive, so a mid-session
+  // OS preference flip changes it) must give the replacement engine a fresh
+  // init instead of staring at the previous engine's failure. Same contract
+  // as MapView's [renderer] effect, minus the API/Renderer split: this error
+  // state has one shape, and the /api/map load above owns its own messages.
+  // Derived-state retirement, so setState-in-effect is warranted here (the
+  // rule's own escape hatch); it only ever clears, never cascades.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the stale error is derived state being retired; see comment above
+    setError(null);
+  }, [renderer]);
+
   if (error) {
     return (
       <div className="explore-shell__error" role="status">
@@ -170,9 +182,25 @@ export function ExploreMap({
       </div>
     );
   }
+  // onError wired for both engines: a globe/Leaflet init failure (WebGL
+  // unavailable, blocked engine import) replaces the map with the same
+  // message /map shows, instead of leaving an empty container. The success
+  // path and marker wiring are unchanged.
   return renderer === 'globe' ? (
-    <GlobeMap markers={markers} tileConfig={tileConfig} fill onMarkerSelect={onSelectRef} />
+    <GlobeMap
+      markers={markers}
+      tileConfig={tileConfig}
+      fill
+      onMarkerSelect={onSelectRef}
+      onError={() => setError(t.map.initFailed)}
+    />
   ) : (
-    <LeafletMap markers={markers} tileConfig={tileConfig} fill onMarkerSelect={onSelectRef} />
+    <LeafletMap
+      markers={markers}
+      tileConfig={tileConfig}
+      fill
+      onMarkerSelect={onSelectRef}
+      onError={() => setError(t.map.initFailed)}
+    />
   );
 }

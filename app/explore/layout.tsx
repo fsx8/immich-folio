@@ -19,6 +19,7 @@ import type { Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { getConfig } from '@/lib/config';
 import { ExploreShell } from '@/components/ExploreShell';
+import ExploreAnalytics from '@/components/ExploreAnalytics';
 import './explore.css';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,10 @@ export default async function ExploreLayout({ children }: { children: React.Reac
 
   return (
     <div className="explore">
+      {/* View tracking rides along: the (site) layout's AnalyticsTracker is
+          chrome-bound and /explore is chrome-less, so the segment carries
+          its own — same exclusions, same endpoint. */}
+      <ExploreAnalytics />
       <ExploreShell tileConfig={config.mapTiles}>{children}</ExploreShell>
     </div>
   );

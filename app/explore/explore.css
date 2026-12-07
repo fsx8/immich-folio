@@ -44,6 +44,20 @@
   font-size: 11px;
 }
 
+/* The engines' default top controls sit in the corners the shell's bar
+   covers — the globe toggle top-right, Leaflet's zoom top-left. Offset
+   them below the bar (its own height plus the top safe-area inset, the
+   same value the panel uses) so the buttons stay clickable. Shell-scoped
+   to win on maplibre-gl.css's own corner rules, like .map-fill above. */
+.explore-shell .maplibregl-ctrl-top-right,
+.explore-shell .leaflet-top.leaflet-right {
+  top: calc(3rem + env(safe-area-inset-top));
+}
+
+.explore-shell .leaflet-top.leaflet-left {
+  top: calc(3rem + env(safe-area-inset-top));
+}
+
 /* ── Top bar ───────── minimal floating chrome, safe-area padded ── */
 
 .explore-shell__bar {
@@ -402,6 +416,12 @@
 
 @media (max-width: 640px) {
   .explore-shell__panel {
+    top: calc(2.75rem + env(safe-area-inset-top));
+  }
+
+  .explore-shell .maplibregl-ctrl-top-right,
+  .explore-shell .leaflet-top.leaflet-right,
+  .explore-shell .leaflet-top.leaflet-left {
     top: calc(2.75rem + env(safe-area-inset-top));
   }
 

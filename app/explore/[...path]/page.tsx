@@ -24,6 +24,7 @@ import { immich } from '@/lib/immich';
 import { toPhotoItems } from '@/app/[...path]/photoItems';
 import { PhotoGrid } from '@/app/[...path]/PhotoGrid';
 import PasswordGate from '@/components/PasswordGate';
+import AssetProtection from '@/components/AssetProtection';
 import {
   getConfig,
   hasExifPanelContent,
@@ -289,6 +290,14 @@ async function ExploreAlbumBody({ params }: ExploreAlbumProps) {
 
   return (
     <div className="explore-panel">
+      {/* The configured image-copy deterrents apply here too: the (site)
+          layout's AssetProtection is chrome-bound and /explore sits outside
+          it, so the panel carries its own. A deterrent, not an access
+          control — same non-guarantee as on album pages. */}
+      <AssetProtection
+        disableRightClick={config.protection?.disableRightClick}
+        disableImageDrag={config.protection?.disableImageDrag}
+      />
       <header className="explore-panel__header">
         <BackToMap label={t.explore.backToMap} />
         <div className="explore-panel__heading">

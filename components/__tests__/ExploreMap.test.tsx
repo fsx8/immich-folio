@@ -20,6 +20,7 @@ interface CapturedProps {
   fill?: boolean;
   className?: string;
   onMarkerSelect?: (index: number) => void;
+  onError?: () => void;
   tileConfig?: unknown;
 }
 
@@ -168,6 +169,23 @@ describe('ExploreMap (app-mode marker contract)', () => {
     // The engine never mounts, so there is no half-built map to recover from.
     expect(captured.length).toBe(0);
     expect(container.textContent).toContain('503');
+  });
+
+  it('replaces the map with the error surface when the engine fails to init', async () => {
+    const { container } = renderMap(vi.fn());
+
+    await waitFor(() => expect(captured.length).toBe(1));
+    // The engine reports an init failure (WebGL unavailable, blocked
+    // import): the surface takes over, same message /map shows.
+    const onError = captured[0].onError;
+    expect(onError).toBeTypeOf('function');
+    onError?.();
+
+    await waitFor(() => expect(container.querySelector('.explore-shell__error')).not.toBeNull());
+    expect(container.textContent).toContain('Karte konnte nicht initialisiert werden');
+
+    // The failed engine is unmounted, not left half-built beneath the error.
+    expect(captured.length).toBe(1);
   });
 
   it('shows the loading notice while /api/map is in flight', async () => {
