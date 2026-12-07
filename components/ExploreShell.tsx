@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ExploreMap, type ExploreMarker } from './ExploreMap';
 import { LocationSheet, type SelectedLocation } from './LocationSheet';
 import { ThemeToggle } from './ThemeToggle';
@@ -32,13 +33,15 @@ export function ExploreShell({
 }) {
   const t = useDictionary();
   const [selected, setSelected] = useState<SelectedLocation | null>(null);
-  // The album panel is "open" whenever this segment renders an album page.
-  // RSC streaming comments make `children` truthy even for the null
-  // /explore page, so React cannot tell the layers apart — the wrapper
-  // carries data-panel-open instead, and the CSS keys visibility off that
-  // attribute. An attribute rather than :has() so the panel never depends
-  // on a selector an older browser might not implement.
-  const panelOpen = children !== null && children !== undefined && children !== false;
+  // The album panel is "open" only when an album route is active. This
+  // cannot be read off `children`: Next hands the layout a truthy route
+  // element even when the /explore page itself renders null (the same RSC
+  // streaming artifact that makes the wrapper always-mounted), so children
+  // said "panel" on bare /explore — an opaque empty panel over the map and
+  // a permanently suppressed sheet. The pathname follows client navigation
+  // (usePathname), so Back to /explore closes the panel again.
+  const pathname = usePathname();
+  const panelOpen = pathname !== '/explore';
   // Where focus came from when the sheet opened: the element active the
   // moment a marker is selected (the marker itself). Restored in an effect
   // when the sheet closes — an effect, not inline in close(), because the
@@ -92,9 +95,9 @@ export function ExploreShell({
         <span className="explore-shell__title">{t.explore.home}</span>
         <ThemeToggle />
       </header>
-      {/* Album routes mount here, over the map. Empty on /explore itself,
-          where the wrapper passes pointer events through to the map and the
-          sheet (see explore.css). */}
+      {/* Album routes mount here, over the map. The wrapper is always in
+          the DOM; panelOpen above decides whether it may shadow the map —
+          see explore.css for the attribute the CSS keys visibility off. */}
       <div className="explore-shell__panel" data-panel-open={panelOpen || undefined}>
         {children}
       </div>
