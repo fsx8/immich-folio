@@ -1,32 +1,28 @@
 /**
- * Root layout — site header with portfolio-style navigation.
- * Shows all subpages + standalone albums as nav links.
+ * Root layout — the document, providers and theme setup for every route.
+ * All routes share this one component, so Next does not re-render it on
+ * client navigation: anything route-shaped (site chrome, the explore
+ * shell's bare panel) must live one segment down or it sticks across a
+ * <Link> push. The portfolio header/footer therefore sit in the (site)
+ * route group's layout, which wraps every gallery route and nothing else —
+ * /explore and the fixed routes that render their own chrome stay outside.
+ *
  * Injects theme CSS custom properties from gallery.yaml config.
  */
 
 import type { Metadata } from 'next';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import './globals.css';
-import { NavLink } from '@/components/NavLink';
-import { SubpageNav } from '@/components/SubpageNav';
-import { MobileNav } from '@/components/MobileNav';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { ScrollToTop } from '@/components/ScrollToTop';
-import { Footer } from '@/components/Footer';
 import { SetupScreen } from '@/components/SetupScreen';
 import { getConfigOrNull, getThemeFontsUrl, AppConfig } from '@/lib/config';
 import { accentForMode, accentText, onAccent } from '@/lib/config/theme';
 import { isAdminPath } from '@/lib/admin/paths';
 import { isInstallPath } from '@/lib/install';
-import { isSiteLocked, isSiteUnlocked } from '@/lib/auth';
+import { isSiteLocked } from '@/lib/auth';
 import { ogImageUrl } from '@/lib/ogImage';
 import { THEME_INIT_SCRIPT } from '@/lib/themeScript';
-// DevToolbarLoader is a Client Component (ssr: false is only allowed there)
-import { DevToolbarLoader } from '@/components/DevToolbarLoader';
-import AssetProtection from '@/components/AssetProtection';
-import AnalyticsTracker from '@/components/AnalyticsTracker';
 import { I18nProvider } from '@/components/I18nProvider';
-import { resolveLocale, getDictionary } from '@/lib/i18n';
+import { resolveLocale } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = getConfigOrNull();
@@ -135,23 +131,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     );
   }
 
-  const isAdmin = isAdminPath(pathname);
   const locale = resolveLocale(config.lang);
-  const t = getDictionary(locale);
-
-  /*
-   * Whether this render is the site-wide gate. The gate itself is a page
-   * (`app/gate/page.tsx`) that `proxy.ts` rewrites to; all the layout does is
-   * strip the chrome around it, because a header listing every subpage would
-   * give away the shape of a site that is supposed to be shut.
-   *
-   * The same holds for the pages the proxy serves to a locked site
-   * (`UNGATED_PAGES` in proxy.ts): /impressum, /privacy and /contact render
-   * bare here until the visitor has unlocked the site.
-   */
-  const cookieStore = await cookies();
-  const siteGated =
-    !isAdmin && !isInstallPath(pathname) && !isSiteUnlocked((name) => cookieStore.get(name)?.value);
 
   return (
     <html
@@ -184,41 +164,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href={fontsUrl} />
       </head>
       <body>
-        <I18nProvider locale={locale}>
-          {siteGated || isAdmin ? (
-            children
-          ) : (
-            <>
-              <a href="#main-content" className="skip-link">
-                {t.nav.skipToContent}
-              </a>
-              <header className="header">
-                <nav className="header__nav" aria-label={t.nav.mainNavAria}>
-                  {/* Brand wordmark — presets that show it pair it with the dot. */}
-                  <span className="header__wordmark" aria-hidden="true">
-                    {config.siteTitle}
-                  </span>
-                  <MobileNav>
-                    <NavLink href="/">{t.nav.home}</NavLink>
-                    <SubpageNav />
-                  </MobileNav>
-                  <ThemeToggle />
-                </nav>
-              </header>
-              <main id="main-content" tabIndex={-1} className="main">
-                {children}
-              </main>
-              <Footer />
-              {config.scrollToTop && <ScrollToTop />}
-              <AssetProtection
-                disableRightClick={config.protection?.disableRightClick}
-                disableImageDrag={config.protection?.disableImageDrag}
-              />
-              <AnalyticsTracker />
-              {process.env.NODE_ENV === 'development' && <DevToolbarLoader />}
-            </>
-          )}
-        </I18nProvider>
+        <I18nProvider locale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

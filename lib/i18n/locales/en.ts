@@ -119,9 +119,21 @@ export const en = {
     initFailed: 'Failed to initialize map',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
+    globeToggle: 'Toggle globe view',
     twoFingersHint: 'Use two fingers to move the map',
     // The title on the Leaflet credit in the map's corner.
     leafletTitle: 'A JavaScript library for interactive maps',
+  },
+
+  explore: {
+    // The immersive map app (/explore): the map is the whole page and every
+    // other surface is a layer over it. Load errors reuse t.map.* so the
+    // wording stays identical to the /map page.
+    home: 'Map',
+    close: 'Close',
+    backToMap: 'Back to the map',
+    viewAlbum: 'View album',
+    notFound: 'This album does not exist or is not published.',
   },
 
   subpage: {

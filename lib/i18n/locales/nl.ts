@@ -118,8 +118,17 @@ export const nl: Dictionary = {
     initFailed: 'De kaart kon niet worden gestart',
     zoomIn: 'Inzoomen',
     zoomOut: 'Uitzoomen',
+    globeToggle: 'Globusweergave in- of uitschakelen',
     twoFingersHint: 'Gebruik twee vingers om de kaart te bewegen',
     leafletTitle: 'Een JavaScript-bibliotheek voor interactieve kaarten',
+  },
+
+  explore: {
+    home: 'Kaart',
+    close: 'Sluiten',
+    backToMap: 'Terug naar de kaart',
+    viewAlbum: 'Album bekijken',
+    notFound: 'Dit album bestaat niet of is niet gepubliceerd.',
   },
 
   subpage: {

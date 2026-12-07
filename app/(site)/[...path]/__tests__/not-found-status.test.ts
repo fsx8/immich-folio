@@ -173,7 +173,8 @@ describe('catch-all not-found status', () => {
     // A loading file wraps every route below its folder in a Suspense
     // boundary, and nothing the page does inside one can change the status.
     const appDir = path.join(process.cwd(), 'app');
-    for (const dir of [appDir, path.join(appDir, '[...path]')]) {
+    const siteDir = path.join(appDir, '(site)');
+    for (const dir of [appDir, siteDir, path.join(siteDir, '[...path]')]) {
       const loading = fs.readdirSync(dir).filter((name) => /^loading\.(t|j)sx?$/.test(name));
       expect(loading, dir).toEqual([]);
     }

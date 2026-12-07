@@ -57,7 +57,7 @@ describe('passepartout mat tokens', () => {
   });
 
   it('are no longer hard-coded in the theme files', () => {
-    const themes = path.join(process.cwd(), 'app', 'themes');
+    const themes = path.join(process.cwd(), 'app', '(site)', 'themes');
     const globals = readGlobalsCss();
     const sources = [
       globals,

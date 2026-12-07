@@ -118,8 +118,17 @@ export const it: Dictionary = {
     initFailed: 'Impossibile inizializzare la mappa',
     zoomIn: 'Ingrandisci',
     zoomOut: 'Riduci',
+    globeToggle: 'Attiva/disattiva vista globo',
     twoFingersHint: 'Usa due dita per spostare la mappa',
     leafletTitle: 'Una libreria JavaScript per mappe interattive',
+  },
+
+  explore: {
+    home: 'Mappa',
+    close: 'Chiudi',
+    backToMap: 'Torna alla mappa',
+    viewAlbum: 'Vedi album',
+    notFound: 'Questo album non esiste o non è pubblicato.',
   },
 
   subpage: {

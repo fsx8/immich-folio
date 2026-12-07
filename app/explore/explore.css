@@ -1,0 +1,431 @@
+/*
+ * Explore — the fullscreen map app at /explore (#945 fork).
+ *
+ * `.map-fill` is the engine container: inset 0 of the shell, no border, no
+ * radius — the globe runs edge to edge, under the notch on phones
+ * (viewport-fit=cover in the explore layout's viewport export).
+ * `.explore-shell__panel` is where album routes mount: above the map, below
+ * the top bar, with the map kept mounted behind it. The location sheet is
+ * client state on the shell — no history entry, so Back never closes it.
+ */
+
+.explore {
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* above the page, below the lightbox (z 1000) */
+  background: var(--bg-primary);
+}
+
+.explore-shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ── The map ─────────────────────────────────────────────────────── */
+
+/* Two classes so the rule out-specifies maplibre-gl.css's own
+   `.maplibregl-map { position: relative }`, which ties `.map-fill` and
+   otherwise wins on import order — collapsing the fullscreen box to 0. */
+.explore-shell .map-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.map-fill .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+}
+
+.map-fill .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+}
+
+/* The engines' default top controls sit in the corners the shell's bar
+   covers — the globe toggle top-right, Leaflet's zoom top-left. Offset
+   them below the bar (its own height plus the top safe-area inset, the
+   same value the panel uses) so the buttons stay clickable. Shell-scoped
+   to win on maplibre-gl.css's own corner rules, like .map-fill above. */
+.explore-shell .maplibregl-ctrl-top-right,
+.explore-shell .leaflet-top.leaflet-right {
+  top: calc(3rem + env(safe-area-inset-top));
+}
+
+.explore-shell .leaflet-top.leaflet-left {
+  top: calc(3rem + env(safe-area-inset-top));
+}
+
+/* ── Top bar ───────── minimal floating chrome, safe-area padded ── */
+
+.explore-shell__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.625rem + env(safe-area-inset-top)) calc(0.875rem + env(safe-area-inset-right))
+    0.625rem calc(0.875rem + env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg-primary) 78%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+}
+
+.explore-shell__wordmark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.explore-shell__wordmark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.explore-shell__title {
+  flex: 1;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.explore-shell__bar .theme-toggle {
+  margin-left: auto;
+}
+
+/* ── Album panel — where album routes mount over the map ────────── */
+
+.explore-shell__panel {
+  position: absolute;
+  /* Below the top bar, above the bottom edge; safe areas respected. */
+  top: calc(3rem + env(safe-area-inset-top));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+}
+
+/* The wrapper is always mounted (ExploreShell); without an album page it
+   must not shadow the map or the sheet. data-panel-open is rendered by the
+   shell — a :has()-free signal, so the panel never depends on a selector an
+   older browser may lack. */
+.explore-shell__panel:not([data-panel-open]) {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+@keyframes explore-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  /* The panel scrolls as a surface; the map behind never scrolls. */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* On the panel itself, not the wrapper: the wrapper mounts once with the
+     shell, so an animation there plays once on /explore and never again on
+     album navigation. */
+  animation: explore-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.explore-panel__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.875rem calc(1rem + env(safe-area-inset-right)) 0.875rem
+    calc(1rem + env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+}
+
+.explore-panel__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--accent-text, var(--text-primary));
+  text-decoration: none;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.explore-panel__back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-panel__heading {
+  min-width: 0;
+  flex: 1;
+}
+
+/* The whole-album download, same affordance as the album page's header
+   link (app/styles/album.css); sized to the panel's tighter header. */
+.explore-panel__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--accent-text, var(--text-primary));
+  text-decoration: none;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.explore-panel__download svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-panel__download:hover {
+  text-decoration: underline;
+}
+
+.explore-panel__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.explore-panel__sub {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+/* ── Location sheet — the marker's bottom sheet, client state ───── */
+
+.explore-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  /* Closed: translated fully below the shell; the map stays interactive. */
+  transform: translateY(100%);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  visibility: hidden;
+  /* Height while open is set inline: min(60dvh, 480px). */
+}
+
+.explore-sheet--open {
+  transform: translateY(0);
+  visibility: visible;
+}
+
+/* The leaving frame keeps the sheet visible through the close animation. */
+.explore-sheet--leaving {
+  transform: translateY(100%);
+  visibility: visible;
+}
+
+.explore-sheet__grabber {
+  width: 36px;
+  height: 4px;
+  margin: 0.5rem auto 0.25rem;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  opacity: 0.55;
+  /* The drag-to-dismiss gesture lives here alone: with the default
+     touch-action a downward drag would scroll the sheet body and translate
+     the sheet at the same time. */
+  touch-action: none;
+  /* Fatten the touch target to ~32px without moving the visible bar. */
+  padding: 14px 0;
+  background-clip: content-box;
+  box-sizing: content-box;
+}
+
+.explore-sheet__close {
+  position: absolute;
+  top: 0.625rem;
+  right: calc(0.75rem + env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: 999px;
+  background: var(--bg-overlay, rgba(0, 0, 0, 0.6));
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.explore-sheet__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-sheet__cover {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+}
+
+.explore-sheet__body {
+  padding: 0.875rem calc(1rem + env(safe-area-inset-right))
+    calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.explore-sheet__city {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+}
+
+.explore-sheet__country,
+.explore-sheet__count {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.explore-sheet__albums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+
+.explore-sheet__album {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 10rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  border-radius: var(--radius-md);
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 160ms ease;
+}
+
+.explore-sheet__album:hover {
+  border-color: var(--accent);
+}
+
+.explore-sheet__album-name {
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+}
+
+.explore-sheet__album-cta {
+  font-family: var(--font-caption);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ── Error / loading states ─────────────────────────────────────── */
+
+.explore-shell__error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.explore-shell__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+/* ── Album skeleton — the panel frame while an album streams ────── */
+
+.explore-skeleton__line {
+  height: 1rem;
+  width: 8rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-secondary) 25%, transparent);
+}
+
+.explore-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns, 3), 1fr);
+  gap: 0.75rem;
+  padding: 1rem calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-left));
+}
+
+.explore-skeleton__tile {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-secondary) 15%, transparent);
+  animation: explore-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes explore-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore-skeleton__tile {
+    animation: none;
+  }
+}
+
+/* ── Small screens — taller sheet, tighter bar ─────────────────── */
+
+@media (max-width: 640px) {
+  .explore-shell__panel {
+    top: calc(2.75rem + env(safe-area-inset-top));
+  }
+
+  .explore-shell .maplibregl-ctrl-top-right,
+  .explore-shell .leaflet-top.leaflet-right,
+  .explore-shell .leaflet-top.leaflet-left {
+    top: calc(2.75rem + env(safe-area-inset-top));
+  }
+
+  .explore-sheet {
+    height: min(70dvh, 520px) !important;
+  }
+}

@@ -28,14 +28,14 @@ vi.mock('@/lib/config', () => ({
   getConfig: () => ({ authSecret: 'test-secret', watermark: undefined }),
   getConfigOrNull: () => ({ lang: 'en' }),
 }));
-vi.mock('@/app/[...path]/essayPayload', () => ({
+vi.mock('@/app/(site)/[...path]/essayPayload', () => ({
   buildEssayPayload: async () => ({
     essay: { frontmatter: {}, blocks: [] },
     images: [],
     coverToken: undefined,
   }),
 }));
-vi.mock('@/app/[...path]/EssayView', () => ({ EssayView: () => null }));
+vi.mock('@/app/(site)/[...path]/EssayView', () => ({ EssayView: () => null }));
 vi.mock('@/components/JournalNav', () => ({ JournalNav: () => null }));
 vi.mock('@/components/BackLink', () => ({ BackLink: () => null }));
 vi.mock('@/components/PasswordGate', () => ({ default: function PasswordGate() {} }));

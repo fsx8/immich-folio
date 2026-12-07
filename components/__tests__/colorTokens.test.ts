@@ -101,7 +101,7 @@ describe('--error (T-8)', () => {
 
   it('replaces the fixed reds in the error texts', () => {
     for (const file of [
-      ['app', 'contact', 'contact.css'],
+      ['app', '(site)', 'contact', 'contact.css'],
       ['components', 'PasswordGate.module.css'],
       ['components', 'ProofingModal.tsx'],
     ]) {
@@ -160,7 +160,7 @@ describe('text on the accent (T-5, T-6)', () => {
     ]) {
       expect(read(...file), file.join('/')).not.toMatch(/color: '#fff'/);
     }
-    const studioModern = read('app', 'themes', 'studio-modern.css');
+    const studioModern = read('app', '(site)', 'themes', 'studio-modern.css');
     const button = /\[data-preset='studio-modern'\] \.empty-state__button \{([^}]*)\}/.exec(
       studioModern,
     )?.[1];

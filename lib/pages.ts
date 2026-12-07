@@ -29,6 +29,8 @@ export interface PageSummary {
  * First path segments the app serves itself. A page slugged like one of them
  * would never be reached — the fixed route wins — so it is refused outright.
  * `proof` and `contact` are fixed routes too, beyond the list in the issue.
+ * `explore` is the map app's home (#945 fork): pages and custom album slugs
+ * are refused so no address can be saved that the map route would shadow.
  */
 export const RESERVED_PAGE_SLUGS: readonly string[] = [
   'about',
@@ -42,6 +44,7 @@ export const RESERVED_PAGE_SLUGS: readonly string[] = [
   'api',
   'proof',
   'contact',
+  'explore',
 ];
 
 /** Everything a page slug must not collide with. */

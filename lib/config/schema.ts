@@ -287,6 +287,8 @@ export interface AppConfig {
   privacy: { enabled: boolean };
   map: boolean;
   mapTiles: MapTilesConfig;
+  /** /explore exists — the fullscreen map app. Requires `map` (#945 fork). */
+  explore: boolean;
   transitions: boolean;
   /** Floating back-to-top arrow in the frontend. */
   scrollToTop: boolean;
@@ -528,6 +530,11 @@ export interface SettingsYaml {
   exif?: ExifDisplayYaml;
   map?: boolean;
   mapTiles?: MapTilesSettings;
+  /**
+   * The immersive map app at /explore: a fullscreen, chrome-less map as a
+   * companion surface. Opt-in, and it needs the map itself (#945 fork).
+   */
+  explore?: boolean;
   transitions?: boolean;
   scrollToTop?: boolean;
   analytics?: boolean;

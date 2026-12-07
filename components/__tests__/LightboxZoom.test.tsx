@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { useState } from 'react';
 import { Lightbox } from '../Lightbox';
-import type { PhotoItem } from '@/app/[...path]/PhotoGrid';
+import type { PhotoItem } from '@/app/(site)/[...path]/PhotoGrid';
 
 /**
  * The lightbox zoom (#467), wired up: the control, the keys, Esc order,

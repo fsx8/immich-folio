@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { trapTabKey } from '@/lib/focusTrap';
 import { MobileNav } from '../MobileNav';
 import { Lightbox } from '../Lightbox';
-import type { PhotoItem } from '@/app/[...path]/PhotoGrid';
+import type { PhotoItem } from '@/app/(site)/[...path]/PhotoGrid';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 

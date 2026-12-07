@@ -120,8 +120,17 @@ export const fr: Dictionary = {
     initFailed: 'Impossible d’initialiser la carte',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
+    globeToggle: 'Basculer la vue globe',
     twoFingersHint: 'Utilisez deux doigts pour déplacer la carte',
     leafletTitle: 'Une bibliothèque JavaScript pour cartes interactives',
+  },
+
+  explore: {
+    home: 'Carte',
+    close: 'Fermer',
+    backToMap: 'Retour à la carte',
+    viewAlbum: 'Voir l’album',
+    notFound: 'Cet album n’existe pas ou n’est pas publié.',
   },
 
   subpage: {

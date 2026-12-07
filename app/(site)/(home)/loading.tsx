@@ -8,7 +8,7 @@
  * app/[...path]/page.tsx.
  */
 
-import styles from '../loading.module.css';
+import styles from '../../loading.module.css';
 import { getServerDictionary } from '@/lib/i18n/server';
 
 export default function Loading() {

@@ -93,11 +93,11 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/lib/admin/auth', () => ({ isAdminAuthenticated: async () => false }));
-vi.mock('@/app/[...path]/essayPayload', () => ({
+vi.mock('@/app/(site)/[...path]/essayPayload', () => ({
   buildEssayPayload: async () => ({ essay: { frontmatter: {}, blocks: [] }, images: [] }),
 }));
 // Client components the page only hands props to.
-vi.mock('@/app/[...path]/EssayView', () => ({ EssayView: () => null }));
+vi.mock('@/app/(site)/[...path]/EssayView', () => ({ EssayView: () => null }));
 vi.mock('@/components/JournalNav', () => ({ JournalNav: () => null }));
 vi.mock('@/components/PasswordGate', () => ({ default: () => null }));
 vi.mock('@/components/BackLink', () => ({ BackLink: () => null }));

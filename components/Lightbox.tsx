@@ -16,7 +16,7 @@
 
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import type { PhotoItem } from '@/app/[...path]/PhotoGrid';
+import type { PhotoItem } from '@/app/(site)/[...path]/PhotoGrid';
 import { useExif } from '@/hooks/useExif';
 import { useSwipe } from '@/hooks/useSwipe';
 import { useZoom } from '@/hooks/useZoom';
@@ -603,7 +603,6 @@ export function Lightbox({
         }}
       >
         {current.type === 'video' && current.videoUrl ? (
-          // eslint-disable-next-line jsx-a11y/media-has-caption
           <video
             className={`${styles.image}${imageLoaded ? ` ${styles.imageLoaded}` : ''}`}
             src={current.videoUrl}
