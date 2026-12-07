@@ -10,7 +10,7 @@
  * the page could call notFound().
  */
 
-import styles from '../loading.module.css';
+import styles from '../../loading.module.css';
 import { getServerDictionary } from '@/lib/i18n/server';
 
 export function PathSkeleton() {

@@ -37,12 +37,12 @@ afterEach(() => cleanup());
 
 describe('EssayView map block', () => {
   it('does not load the map module just by being imported', async () => {
-    await import('@/app/[...path]/EssayView');
+    await import('@/app/(site)/[...path]/EssayView');
     expect(leafletModuleLoaded).not.toHaveBeenCalled();
   });
 
   it('renders the map on demand with the same markers and escaped popups', async () => {
-    const { EssayView } = await import('@/app/[...path]/EssayView');
+    const { EssayView } = await import('@/app/(site)/[...path]/EssayView');
     const essay = parseJournalMarkdown(
       [
         '---',

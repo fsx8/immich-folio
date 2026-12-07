@@ -15,8 +15,8 @@ import { getConfig, hasExifPanelContent } from '@/lib/config';
 import { encodeAssetId } from '@/lib/tokens';
 import { getServerDictionary } from '@/lib/i18n/server';
 import { downloadsRemaining, findSessionByToken, isExpired } from '@/lib/proofSessions';
-import { AlbumDetailView } from '@/app/[...path]/AlbumDetailView';
-import { toPhotoItems } from '@/app/[...path]/photoItems';
+import { AlbumDetailView } from '@/app/(site)/[...path]/AlbumDetailView';
+import { toPhotoItems } from '@/app/(site)/[...path]/photoItems';
 
 export const dynamic = 'force-dynamic';
 

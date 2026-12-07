@@ -27,8 +27,8 @@ vi.mock('@/lib/config', () => ({
   getConfig: () => ({ authSecret: 'test-secret' }),
   getConfigOrNull: () => ({ lang: 'en' }),
 }));
-vi.mock('@/app/[...path]/essayPayload', () => ({ buildEssayPayload: vi.fn() }));
-vi.mock('@/app/[...path]/EssayView', () => ({ EssayView: () => null }));
+vi.mock('@/app/(site)/[...path]/essayPayload', () => ({ buildEssayPayload: vi.fn() }));
+vi.mock('@/app/(site)/[...path]/EssayView', () => ({ EssayView: () => null }));
 vi.mock('@/components/JournalNav', () => ({ JournalNav: () => null }));
 vi.mock('@/components/BackLink', () => ({ BackLink: () => null }));
 vi.mock('@/components/PasswordGate', () => ({ default: function PasswordGate() {} }));

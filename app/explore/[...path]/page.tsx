@@ -21,8 +21,8 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { immich } from '@/lib/immich';
-import { toPhotoItems } from '@/app/[...path]/photoItems';
-import { PhotoGrid } from '@/app/[...path]/PhotoGrid';
+import { toPhotoItems } from '@/app/(site)/[...path]/photoItems';
+import { PhotoGrid } from '@/app/(site)/[...path]/PhotoGrid';
 import PasswordGate from '@/components/PasswordGate';
 import AssetProtection from '@/components/AssetProtection';
 import {
@@ -34,7 +34,7 @@ import {
   type GridConfig,
 } from '@/lib/config';
 import { isProtected, isAuthenticated } from '@/lib/auth';
-import { isLocked } from '@/app/[...path]/routeExists';
+import { isLocked } from '@/app/(site)/[...path]/routeExists';
 import { getServerDictionary } from '@/lib/i18n/server';
 import { encodeEmail } from '@/lib/emailObfuscation';
 import { archiveUrl } from '@/lib/urls';
