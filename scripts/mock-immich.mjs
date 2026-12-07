@@ -91,9 +91,11 @@ const albums = [
   },
 ];
 
+const assetIds = new Set(assets.map((a) => a.id));
+
+/** The fixture asset, or null for an unknown id — no unrelated fallback. */
 function assetPayload(id) {
-  const found = assets.find((a) => a.id === id);
-  return found ?? assets[0];
+  return assets.find((a) => a.id === id) ?? null;
 }
 
 const server = http.createServer((req, res) => {
@@ -120,7 +122,7 @@ const server = http.createServer((req, res) => {
       200,
       JSON.stringify({
         ...album,
-        assets: ids.map(assetPayload),
+        assets: ids.map(assetPayload).filter(Boolean),
       }),
     );
   }
@@ -141,11 +143,19 @@ const server = http.createServer((req, res) => {
       const size = Number(parsed.size) || 1000;
       const page = Number(parsed.page) || 1;
       const start = (page - 1) * size;
-      const items = ids.slice(start, start + size).map(assetPayload);
+      const items = ids
+        .slice(start, start + size)
+        .map(assetPayload)
+        .filter(Boolean);
+      // nextPage is a string page number while more pages exist, null on the
+      // last — fetchAlbumAssets() follows it, so a premature null would
+      // silently truncate the album for any client paging below the full
+      // size.
+      const hasNext = start + size < ids.length;
       return send(
         200,
         JSON.stringify({
-          assets: { items, nextPage: null },
+          assets: { items, nextPage: hasNext ? String(page + 1) : null },
           total: items.length,
         }),
       );
@@ -154,11 +164,19 @@ const server = http.createServer((req, res) => {
   }
 
   const assetMatch = /^\/assets\/([\w-]+)$/.exec(path);
-  if (assetMatch) return send(200, JSON.stringify(assetPayload(assetMatch[1])));
+  if (assetMatch) {
+    const payload = assetPayload(assetMatch[1]);
+    if (!payload) return send(404, JSON.stringify({ error: 'not found' }));
+    return send(200, JSON.stringify(payload));
+  }
 
   // Thumbnails, previews, originals: a real (tiny) PNG so Image, blur
-  // placeholders and the lightbox render the actual pipeline.
+  // placeholders and the lightbox render the actual pipeline. Unknown asset
+  // ids 404 — a stale id falling back to some fixture's image hides exactly
+  // the error a mock run is meant to surface.
   if (/^\/assets\/[\w-]+\/(thumbnail|original|video\/playback)$/.test(path)) {
+    const imageId = /^\/assets\/([\w-]+)\//.exec(path)?.[1];
+    if (!assetIds.has(imageId)) return send(404, JSON.stringify({ error: 'not found' }));
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
     return res.end(PNG_1PX);
   }
