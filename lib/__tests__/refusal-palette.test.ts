@@ -55,7 +55,7 @@ describe('refusal page palette', () => {
   });
 
   it('no theme stylesheet redefines the colours the copy is taken from', () => {
-    const dir = path.join(__dirname, '../../app/themes');
+    const dir = path.join(__dirname, '../../app/(site)/themes');
     for (const file of fs.readdirSync(dir)) {
       const text = fs.readFileSync(path.join(dir, file), 'utf8');
       expect(text, file).not.toMatch(/--(bg-primary|text-primary|text-secondary)\s*:/);

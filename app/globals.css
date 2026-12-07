@@ -1,15 +1,15 @@
 /* ── THEMES ── */
-@import url('./themes/minimal.css');
-@import url('./themes/editorial.css');
-@import url('./themes/classic.css');
-@import url('./themes/noir.css');
-@import url('./themes/monograph.css');
-@import url('./themes/studio-modern.css');
-@import url('./themes/kunsthalle.css');
-@import url('./themes/ma.css');
-@import url('./themes/cyanotype.css');
-@import url('./themes/salon.css');
-@import url('./themes/birch.css');
+@import url('./(site)/themes/minimal.css');
+@import url('./(site)/themes/editorial.css');
+@import url('./(site)/themes/classic.css');
+@import url('./(site)/themes/noir.css');
+@import url('./(site)/themes/monograph.css');
+@import url('./(site)/themes/studio-modern.css');
+@import url('./(site)/themes/kunsthalle.css');
+@import url('./(site)/themes/ma.css');
+@import url('./(site)/themes/cyanotype.css');
+@import url('./(site)/themes/salon.css');
+@import url('./(site)/themes/birch.css');
 
 @import url('./tokens.css');
 @import url('./leaflet.css');

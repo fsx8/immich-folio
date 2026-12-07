@@ -122,9 +122,11 @@ describe('preset registry', () => {
       if (!preset.ownStyles) return;
 
       it('has a stylesheet that globals.css imports', () => {
-        const themePath = path.join(root, 'app/themes', `${preset.id}.css`);
+        const themePath = path.join(root, 'app', '(site)', 'themes', `${preset.id}.css`);
         expect(fs.existsSync(themePath)).toBe(true);
-        expect(globalsCss).toContain(`@import url('./themes/${preset.id}.css');`);
+        // The theme stylesheets live in the (site) route group, where the
+        // gallery routes that use them sit.
+        expect(globalsCss).toContain(`@import url('./(site)/themes/${preset.id}.css');`);
 
         const themeCss = fs.readFileSync(themePath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
         expect(themeCss).not.toMatch(

@@ -103,8 +103,10 @@ describe('public styles use the text token for accent-coloured text', () => {
     'app/leaflet.css',
     'app/map/map.css',
     'app/journal/journal.css',
-    'app/contact/contact.css',
-    ...fs.readdirSync(path.join(root, 'app', 'themes')).map((f) => `app/themes/${f}`),
+    'app/(site)/contact/contact.css',
+    ...fs
+      .readdirSync(path.join(root, 'app', '(site)', 'themes'))
+      .map((f) => `app/(site)/themes/${f}`),
     ...fs
       .readdirSync(path.join(root, 'components'))
       .filter((f) => f.endsWith('.module.css'))
