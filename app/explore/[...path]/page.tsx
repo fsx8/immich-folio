@@ -33,7 +33,7 @@ import {
   type GridConfig,
 } from '@/lib/config';
 import { isProtected, isAuthenticated } from '@/lib/auth';
-import { isLocked, routeExists } from '@/app/[...path]/routeExists';
+import { isLocked } from '@/app/[...path]/routeExists';
 import { getServerDictionary } from '@/lib/i18n/server';
 import { encodeEmail } from '@/lib/emailObfuscation';
 import { archiveUrl } from '@/lib/urls';
@@ -133,15 +133,49 @@ function mergeAlbumGrid(
   return { ...spGrid, ...albumGrid };
 }
 
+/**
+ * Whether this path names an album the /explore panel can actually render —
+ * asked before anything streams, so a miss is a real 404 (Next commits to
+ * the status with the first byte; a notFound() after the skeleton rendered
+ * can only produce a soft 404).
+ *
+ * The classic routeExists() is deliberately NOT reused: it also accepts
+ * classic subpages, content pages and (for a signed-in admin) any path,
+ * none of which exist under /explore. Using it sent `/explore/travel` —
+ * travel being a subpage — past the preflight into a soft 404. This
+ * preflight mirrors ExploreAlbumBody's own scope: one segment matches a
+ * standalone album, two match an album in an enabled subpage.
+ *
+ * A locked subpage passes for any album slug, exactly as routeExists()
+ * does there: answering 404 for the unknown ones would tell a visitor
+ * without the password which albums sit behind it.
+ *
+ * Errors propagate: an Immich outage must surface as an error, never as
+ * "this album does not exist".
+ */
+async function exploreAlbumExists(path: readonly string[] | undefined): Promise<boolean> {
+  if (!path || path.length === 0 || path.length > 2) return false;
+
+  if (path.length === 2) {
+    const [subpageSlug, albumSlug] = path;
+    // Unknown and disabled subpages are not routes here: only an enabled
+    // subpage's albums exist under /explore. A locked subpage passes for
+    // any album slug — answering 404 for the unknown ones would tell a
+    // visitor without the password which albums sit behind it.
+    if (immich.isSubpageSlug(subpageSlug)) {
+      if (await isLocked(subpageSlug, 'subpage')) return true;
+      return (await immich.findAlbumBySlug(albumSlug, subpageSlug)) !== null;
+    }
+    return false;
+  }
+
+  return (await immich.findAlbumBySlug(path[0])) !== null;
+}
+
 export default async function ExploreAlbumPage(props: ExploreAlbumProps) {
   const { path: rawPath } = await props.params;
   const path = rawPath?.map(normalizeSlug);
-  // A real 404 status before anything streams — same reason the catch-all
-  // asks routeExists() first: Next commits to the status with the first
-  // byte, and a notFound() after the fallback renders can only produce a
-  // soft 404. The album list here is one the nav render has already waited
-  // for, so the check adds no Immich request.
-  if (!(await routeExists(path))) notFound();
+  if (!(await exploreAlbumExists(path))) notFound();
 
   return (
     <Suspense fallback={<ExploreAlbumSkeleton />}>
@@ -183,21 +217,21 @@ async function ExploreAlbumBody({ params }: ExploreAlbumProps) {
   // subpage when there is one, matching the /map popups' URLs.
   const [subpageSlug, albumSlug] = path.length === 2 ? path : [undefined, path[0]];
 
-  const subpageData = subpageSlug ? await immich.getSubpageAlbums(subpageSlug) : null;
-  if (subpageSlug && (!subpageData || subpageData.albums.length === 0)) notFound();
-
-  const album = await immich.getAlbumBySlug(albumSlug, subpageSlug);
-  if (!album) notFound();
-
   const gateFor = (key: string, type: 'subpage' | 'album', title: string) =>
     isProtected(key, type) && !isAuthenticated(key, getCookie, type) ? (
       <PasswordGate slug={key} title={title} type={type} />
     ) : null;
 
-  // Gates render inside the panel frame so the Back-to-map header stays —
-  // otherwise a locked visitor is trapped with only the browser Back.
+  // The subpage password gate runs before any album lookup. The gate
+  // deliberately accepts every slug behind a locked subpage (routeExists'
+  // isLocked branch exists for exactly this): asking Immich first would let
+  // a visitor without the password probe which album slugs exist there —
+  // an existing slug reaches the gate, a guessed one would have reached
+  // notFound(). Same order as the catch-all's album branch (see its
+  // gateIfProtected call before getAlbumBySlug).
+  const subpageData = subpageSlug ? await immich.getSubpageAlbums(subpageSlug) : null;
   if (subpageSlug) {
-    const gate = await gateFor(subpageSlug, 'subpage', subpageData!.subpage.title || subpageSlug);
+    const gate = await gateFor(subpageSlug, 'subpage', subpageData?.subpage.title || subpageSlug);
     if (gate)
       return (
         <div className="explore-panel">
@@ -208,6 +242,13 @@ async function ExploreAlbumBody({ params }: ExploreAlbumProps) {
         </div>
       );
   }
+  if (subpageSlug && (!subpageData || subpageData.albums.length === 0)) notFound();
+
+  const album = await immich.getAlbumBySlug(albumSlug, subpageSlug);
+  if (!album) notFound();
+
+  // Gates render inside the panel frame so the Back-to-map header stays —
+  // otherwise a locked visitor is trapped with only the browser Back.
   const albumGate = await gateFor(
     album.id,
     'album',
@@ -259,6 +300,29 @@ async function ExploreAlbumBody({ params }: ExploreAlbumProps) {
           )}
           {!subpageData && <p className="explore-panel__sub">{t.common.photos(images.length)}</p>}
         </div>
+        {/* The whole-album ZIP action lives here, not on PhotoGrid: its
+            downloadArchiveUrl reaches the visitor only through
+            ProofingProvider, which proofing-off albums skip — the link
+            would silently vanish exactly when proofing is off (#475's
+            header link, as AlbumDetailView renders it). */}
+        {config.albumDownloads[album.id] && (
+          <a className="explore-panel__download" href={archiveUrl(album.id)}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            {t.common.downloadAlbum}
+          </a>
+        )}
       </header>
       <PhotoGrid
         assets={images}

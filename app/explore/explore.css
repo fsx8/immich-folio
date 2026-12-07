@@ -168,6 +168,29 @@
 
 .explore-panel__heading {
   min-width: 0;
+  flex: 1;
+}
+
+/* The whole-album download, same affordance as the album page's header
+   link (app/styles/album.css); sized to the panel's tighter header. */
+.explore-panel__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--accent-text, var(--text-primary));
+  text-decoration: none;
+  font-family: var(--font-caption);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.explore-panel__download svg {
+  width: 16px;
+  height: 16px;
+}
+
+.explore-panel__download:hover {
+  text-decoration: underline;
 }
 
 .explore-panel__title {
