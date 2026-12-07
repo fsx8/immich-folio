@@ -170,8 +170,15 @@ describe('LocationSheet', () => {
     expect(leaving.getAttribute('aria-hidden')).toBe('true');
     expect(leaving.getAttribute('role')).toBe('dialog');
 
-    // The exit's transition completes; nothing dialog-shaped remains.
-    fireEvent.transitionEnd(leaving);
+    // A child's own transition (an album card's border-color hover bubbles
+    // up) must not retire the sheet mid-slide.
+    fireEvent.transitionEnd(leaving.querySelector('.explore-sheet__album')!, {
+      propertyName: 'border-color',
+    });
+    expect(leaving.getAttribute('inert')).toBe('');
+
+    // The exit's transform completes; nothing dialog-shaped remains.
+    fireEvent.transitionEnd(leaving, { propertyName: 'transform' });
     const gone = container.querySelector('.explore-sheet')!;
     expect(gone.getAttribute('inert')).toBeNull();
     expect(gone.getAttribute('role')).toBeNull();
@@ -210,7 +217,9 @@ describe('LocationSheet', () => {
 
     // The late completion signal from the earlier exit must not disturb
     // the sheet now open: it stays a real, interactive dialog.
-    fireEvent.transitionEnd(container.querySelector('.explore-sheet')!);
+    fireEvent.transitionEnd(container.querySelector('.explore-sheet')!, {
+      propertyName: 'transform',
+    });
     const sheet = container.querySelector('.explore-sheet')!;
     expect(sheet.getAttribute('role')).toBe('dialog');
     expect(sheet.getAttribute('inert')).toBeNull();

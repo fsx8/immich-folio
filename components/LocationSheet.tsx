@@ -87,11 +87,17 @@ export function LocationSheet({
       // the leaving frame when no new location has taken the layer.
       setLeaving((current) => (current && !location ? null : current));
     };
+    // Only the sheet's own transform ending means the exit finished: child
+    // transitions (an album card's border-color hover, say) bubble up too
+    // and would retire the sheet mid-slide.
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === sheetRef.current && e.propertyName === 'transform') finish();
+    };
     const el = sheetRef.current;
-    el?.addEventListener('transitionend', finish, { once: true });
+    el?.addEventListener('transitionend', onEnd);
     const timer = window.setTimeout(finish, 300);
     return () => {
-      el?.removeEventListener('transitionend', finish);
+      el?.removeEventListener('transitionend', onEnd);
       window.clearTimeout(timer);
     };
   }, [isLeaving, location]);

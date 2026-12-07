@@ -81,7 +81,11 @@ export function ExploreMap({
   const reducedMotion = usePrefersReducedMotion();
   const renderer = reducedMotion ? 'leaflet' : resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Where the failure came from: an API error persists (nothing refetches
+  // /api/map, so clearing it would trade the message for a loading notice
+  // that never ends), while a renderer error clears when the engine swaps —
+  // the [renderer] effect below. Same split as MapView.
+  const [error, setError] = useState<{ source: 'api' | 'renderer'; message: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +101,7 @@ export function ExploreMap({
         }
         // eslint-disable-next-line no-console
         console.error('[ExploreMap] API error', res.status, detail);
-        if (!cancelled) setError(t.map.loadFailed(res.status));
+        if (!cancelled) setError({ source: 'api', message: t.map.loadFailed(res.status) });
         return;
       }
       const data: MapLocationPublic[] = await res.json();
@@ -107,7 +111,7 @@ export function ExploreMap({
     load().catch((err) => {
       // eslint-disable-next-line no-console
       console.error('[ExploreMap] Init error:', err);
-      if (!cancelled) setError(t.map.initFailed);
+      if (!cancelled) setError({ source: 'api', message: t.map.initFailed });
     });
 
     return () => {
@@ -155,20 +159,21 @@ export function ExploreMap({
 
   // A renderer swap (the reduced-motion hook is reactive, so a mid-session
   // OS preference flip changes it) must give the replacement engine a fresh
-  // init instead of staring at the previous engine's failure. Same contract
-  // as MapView's [renderer] effect, minus the API/Renderer split: this error
-  // state has one shape, and the /api/map load above owns its own messages.
+  // init instead of staring at the previous engine's failure — but only a
+  // renderer failure may clear: an API error stays up, because nothing
+  // refetches /api/map and clearing it would swap the message for a loading
+  // notice that never resolves. Only ever clears — it cannot cascade.
   // Derived-state retirement, so setState-in-effect is warranted here (the
-  // rule's own escape hatch); it only ever clears, never cascades.
+  // rule's own escape hatch).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the stale error is derived state being retired; see comment above
-    setError(null);
+    setError((e) => (e?.source === 'renderer' ? null : e));
   }, [renderer]);
 
   if (error) {
     return (
       <div className="explore-shell__error" role="status">
-        <p>{error}</p>
+        <p>{error.message}</p>
       </div>
     );
   }
@@ -192,7 +197,7 @@ export function ExploreMap({
       tileConfig={tileConfig}
       fill
       onMarkerSelect={onSelectRef}
-      onError={() => setError(t.map.initFailed)}
+      onError={() => setError({ source: 'renderer', message: t.map.initFailed })}
     />
   ) : (
     <LeafletMap
@@ -200,7 +205,7 @@ export function ExploreMap({
       tileConfig={tileConfig}
       fill
       onMarkerSelect={onSelectRef}
-      onError={() => setError(t.map.initFailed)}
+      onError={() => setError({ source: 'renderer', message: t.map.initFailed })}
     />
   );
 }

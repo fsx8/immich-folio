@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, waitFor } from '@testing-library/react';
+import { render, cleanup, waitFor, act } from '@testing-library/react';
 import { I18nProvider } from '@/components/I18nProvider';
 import { ExploreMap, type ExploreMarker } from '@/components/ExploreMap';
 import type { LeafletMarker } from '@/components/LeafletMap';
@@ -71,14 +71,20 @@ const fetchMock = vi.hoisted(() =>
 vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
 // jsdom has no matchMedia; ExploreMap subscribes to prefers-reduced-motion
-// the same way MapView does. Reports "no reduced motion".
+// the same way MapView does. Reports "no reduced motion"; the listener list
+// is module-level so a test can flip the OS preference mid-flight.
+const listeners: (() => void)[] = [];
+
 vi.stubGlobal(
   'matchMedia',
   vi.fn((query: string) => ({
     matches: false,
     media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+    removeEventListener: (_: string, listener: () => void) => {
+      const i = listeners.indexOf(listener);
+      if (i >= 0) listeners.splice(i, 1);
+    },
   })),
 );
 
@@ -93,6 +99,7 @@ function renderMap(onSelect: (m: ExploreMarker) => void) {
 describe('ExploreMap (app-mode marker contract)', () => {
   beforeEach(() => {
     captured.length = 0;
+    listeners.length = 0;
     fetchMock.mockClear();
     fetchMock.mockImplementation(async () => ({
       ok: true,
@@ -186,6 +193,37 @@ describe('ExploreMap (app-mode marker contract)', () => {
 
     // The failed engine is unmounted, not left half-built beneath the error.
     expect(captured.length).toBe(1);
+  });
+
+  it('keeps an API error when the renderer preference flips (no retry loop exists)', async () => {
+    // An HTTP failure, not a rejection: the load() path that maps the status
+    // to t.map.loadFailed(status). The rejection path lands on initFailed,
+    // which is the message the engine-error test already covers.
+    fetchMock.mockImplementation(async () => ({
+      ok: false,
+      status: 503,
+      json: async () => [],
+      text: async () => 'down',
+    }));
+    const { container } = renderMap(vi.fn());
+
+    // The fetch failed before any engine mounted: the API error shows.
+    await waitFor(() => expect(container.querySelector('.explore-shell__error')).not.toBeNull());
+    expect(container.textContent).toContain('Kartendaten konnten nicht geladen werden (503)');
+    expect(captured.length).toBe(0);
+
+    // A mid-session flip re-runs the [renderer] effect — it must retire
+    // renderer errors only. locations is still null and nothing refetches
+    // /api/map, so clearing the API error would trade the message for a
+    // loading notice that never resolves.
+    await act(async () => {
+      for (const listener of listeners) listener();
+    });
+
+    expect(container.querySelector('.explore-shell__error')).not.toBeNull();
+    expect(container.textContent).toContain('Kartendaten konnten nicht geladen werden (503)');
+    // No engine mounted, so there is nothing to swap beneath the message.
+    expect(captured.length).toBe(0);
   });
 
   it('shows the loading notice while /api/map is in flight', async () => {
