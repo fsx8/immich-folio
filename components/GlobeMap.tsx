@@ -230,7 +230,16 @@ export function GlobeMap({
           // semantics; the wrapper matches so Enter and Space keep announcing
           // as an activatable control.
           el.setAttribute('role', 'button');
+          // MapLibre manages tabindex only for markers with a popup or a
+          // draggable default marker (_updateTabIndex); a custom element in
+          // app mode has neither, so the tab stop is ours to add.
+          el.tabIndex = 0;
           el.addEventListener('click', () => {
+            if (index >= 0) onMarkerSelectRef.current?.(index);
+          });
+          el.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
             if (index >= 0) onMarkerSelectRef.current?.(index);
           });
         } else if (m.popupHtml) {

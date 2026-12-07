@@ -128,6 +128,39 @@ describe('GlobeMap app mode', () => {
     expect(popups).toHaveLength(0);
   });
 
+  it('is a keyboard tab stop that activates on Enter and Space', async () => {
+    const onMarkerSelect = vi.fn();
+    const { container } = render(
+      <I18nProvider locale="de">
+        <GlobeMap markers={[marker(1), marker(2)]} onMarkerSelect={onMarkerSelect} />
+      </I18nProvider>,
+    );
+
+    const els = await waitFor(() => {
+      const found = container.querySelectorAll<HTMLElement>('.map-marker-wrapper');
+      if (found.length < 2) throw new Error('markers not placed yet');
+      return [...found];
+    });
+
+    // A tab stop: MapLibre manages tabindex only for popup/draggable
+    // markers, so app mode must set it itself.
+    expect(els[0].tabIndex).toBe(0);
+
+    // Key presses, not synthesized clicks — the wrapper carries role=button,
+    // and a keyboard visitor gets Enter/Space activation for free with it.
+    fireEvent.keyDown(els[1], { key: 'Enter' });
+    expect(onMarkerSelect).toHaveBeenCalledTimes(1);
+    expect(onMarkerSelect).toHaveBeenCalledWith(1);
+
+    fireEvent.keyDown(els[0], { key: ' ' });
+    expect(onMarkerSelect).toHaveBeenCalledTimes(2);
+    expect(onMarkerSelect).toHaveBeenCalledWith(0);
+
+    // Other keys do not select.
+    fireEvent.keyDown(els[0], { key: 'ArrowLeft' });
+    expect(onMarkerSelect).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps popups when no onMarkerSelect is given', async () => {
     const { container } = render(
       <I18nProvider locale="de">

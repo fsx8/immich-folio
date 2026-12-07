@@ -52,6 +52,40 @@ describe('LeafletMap app mode', () => {
     expect(container.innerHTML).not.toContain('map-popup__city');
   });
 
+  it('activates on Enter via Leaflet keypress, without a popup', async () => {
+    const onMarkerSelect = vi.fn();
+    const { container } = render(
+      <I18nProvider locale="de">
+        <LeafletMap markers={[marker(1), marker(2)]} onMarkerSelect={onMarkerSelect} />
+      </I18nProvider>,
+    );
+
+    const icons = await waitFor(() => {
+      const els = container.querySelectorAll<HTMLElement>('.leaflet-marker-icon');
+      if (els.length < 2) throw new Error('markers not placed yet');
+      return [...els];
+    });
+
+    // Leaflet makes the icon focusable itself (options.keyboard); the app
+    // must supply the Enter behaviour bindPopup would otherwise carry.
+    expect(icons[0].tabIndex).toBe(0);
+
+    // A real key press on the focused marker: browsers translate Enter on a
+    // focused element into the legacy `keypress` DOM event, which Leaflet
+    // forwards to the layer — the same event bindPopup answers to.
+    icons[1].focus();
+    fireEvent.keyPress(icons[1], { key: 'Enter', keyCode: 13, which: 13, charCode: 13 });
+    expect(onMarkerSelect).toHaveBeenCalledTimes(1);
+    expect(onMarkerSelect).toHaveBeenCalledWith(1);
+
+    // Still no popup markup anywhere.
+    expect(container.querySelector('.leaflet-popup')).toBeNull();
+
+    // Space is not Enter: Leaflet's own popup contract answers Enter only.
+    fireEvent.keyPress(icons[1], { key: ' ', keyCode: 32, which: 32, charCode: 32 });
+    expect(onMarkerSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the classic popup when no onMarkerSelect is given', async () => {
     const { container } = render(
       <I18nProvider locale="de">

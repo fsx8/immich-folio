@@ -206,6 +206,16 @@ export function LeafletMap({
                   if (index >= 0) onMarkerSelectRef.current?.(index);
                 }),
               );
+              // Leaflet translates Enter on a focused marker into a
+              // `keypress` event only for listeners registered on it —
+              // bindPopup registers one, and app mode has no popup, so
+              // without this the marker is focusable (options.keyboard) but
+              // Enter does nothing. Same keycode Leaflet's own popup handler
+              // answers to; the click listener above keeps pointer input.
+              marker.on('keypress', (e) => {
+                if (e.originalEvent.key === 'Enter' && index >= 0)
+                  onMarkerSelectRef.current?.(index);
+              });
             } else if (m.popupHtml) {
               marker.bindPopup(m.popupHtml, { maxWidth: 260, minWidth: 200 });
             }
