@@ -19,7 +19,6 @@ import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDictionary } from './I18nProvider';
 import { getMapTileLayerOptions, type MapTilesConfig } from '@/lib/mapTiles';
-import { globeTileRequestTransform, shouldUseTileProxy } from '@/lib/globeTiles';
 import type { LeafletMarker } from './LeafletMap';
 
 interface GlobeMapProps {
@@ -71,10 +70,15 @@ export function GlobeMap({
        * bundler rewrites into a chunks directory where the sibling worker
        * file does not exist ("Worker failed to load"). The postinstall
        * script (scripts/copy-maplibre-worker.mjs) copies the worker into
-       * public/ under this version-less name; point MapLibre there. Same
+       * public/ under a fixed path; append the package version to bust caches
+       * across upgrades (Next.js does not hash files in public/). Same
        * origin, per the library-assets rule (#699).
        */
-      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
+      const version = typeof maplibregl.getVersion === 'function' ? maplibregl.getVersion() : '';
+      const workerUrl = version
+        ? `/maplibre-gl-worker.mjs?v=${encodeURIComponent(version)}`
+        : '/maplibre-gl-worker.mjs';
+      maplibregl.setWorkerUrl(workerUrl);
 
       /*
        * MapLibre has no {r} placeholder (that is Leaflet syntax); the retina
@@ -85,26 +89,12 @@ export function GlobeMap({
       const tileUrl = tileOptions.url.replace('{r}', retina ? '@2x' : '');
 
       /*
-       * Dev escape hatch (NEXT_PUBLIC_MAP_TILE_PROXY=1): some environments —
-       * corporate proxies, sandboxes — block cross-origin fetch entirely,
-       * which kills MapLibre's XHR tile loads (Leaflet <img> loads are
-       * unaffected). globeTileRequestTransform (lib/globeTiles.ts) rewrites
-       * every tile request through the same-origin proxy, which forwards
-       * provider, coordinates and key.
-       *
-       * Both env vars are inlined at build time, so the raw flag alone would
-       * leak a proxy rewrite into production bundles built on a machine with
-       * the flag set — and /api/tile-proxy does not exist in production.
-       * shouldUseTileProxy gates on NODE_ENV, which is 'production' in every
-       * production build, so the guard holds even then (rationale in
-       * lib/globeTiles.ts).
+       * Pin Referrer-Policy on every tile request (#851): a reverse proxy in
+       * front of the site can strip cross-origin Referer headers, which OSM
+       * usage policy and domain-restricted CARTO keys rely on.
        */
-      const useProxy = shouldUseTileProxy(
-        process.env.NODE_ENV,
-        process.env.NEXT_PUBLIC_MAP_TILE_PROXY,
-      );
       const transformRequest = (url: string) => ({
-        ...(useProxy ? globeTileRequestTransform(url) : { url }),
+        url,
         referrerPolicy: 'strict-origin-when-cross-origin' as const,
       });
 
@@ -154,11 +144,15 @@ export function GlobeMap({
       });
       mapRef.current = map;
 
-      // The style loads synchronously here (inline object, no fetch), but the
-      // globe projection is only applied once the style is ready.
-      map.on('style.load', () => {
-        if (cancelled || !mapRef.current) return;
-        mapRef.current.setProjection({ type: 'globe' });
+      map.on('error', (e) => {
+        const event = e as { error?: unknown; sourceId?: unknown };
+        const err = event.error ?? e;
+        console.error('[GlobeMap] Map error:', err);
+        // Transient tile/source fetch errors carry sourceId; keep the map
+        // alive for single-tile failures and escalate only map/WebGL errors.
+        if (!cancelled && !event.sourceId) {
+          onErrorRef.current?.(err);
+        }
       });
 
       const globe = new maplibregl.GlobeControl();
@@ -194,20 +188,45 @@ export function GlobeMap({
         const marker = new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]).addTo(map);
         if (m.popupHtml) {
           // Leaflet markers carry button semantics; the wrapper matches so
-          // Enter and Space keep announcing as an activatable control.
+          // Enter and Space keep announcing and activating as a button.
           el.setAttribute('role', 'button');
+          el.tabIndex = 0;
+          // Suppress MapLibre's legacy keypress toggle so keydown owns Enter/Space
+          // once without double-toggling or scrolling the page on Space.
+          el.addEventListener(
+            'keypress',
+            (e) => {
+              if (e.code === 'Space' || e.code === 'Enter') {
+                e.stopImmediatePropagation();
+              }
+            },
+            true,
+          );
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
+              if (e.repeat) return;
+              e.preventDefault();
+              marker.togglePopup();
+            }
+          });
           marker.setPopup(new maplibregl.Popup({ maxWidth: '260px' }).setHTML(m.popupHtml));
         }
         bounds.extend([m.lng, m.lat]);
       }
 
-      if (current.length === 0) {
-        map.jumpTo({ center: [10, 20], zoom: 1.4 });
-      } else if (current.length === 1) {
-        map.jumpTo({ center: [current[0].lng, current[0].lat], zoom: 3.5 });
-      } else {
-        map.fitBounds(bounds, { padding: 80, maxZoom: 6, duration: 0 });
-      }
+      // Enable the globe projection before framing the bounds so fitBounds
+      // computes sphere-aware camera coordinates rather than Mercator ones.
+      map.on('style.load', () => {
+        if (cancelled || !mapRef.current) return;
+        mapRef.current.setProjection({ type: 'globe' });
+        if (current.length === 0) {
+          mapRef.current.jumpTo({ center: [10, 20], zoom: 1.4 });
+        } else if (current.length === 1) {
+          mapRef.current.jumpTo({ center: [current[0].lng, current[0].lat], zoom: 3.5 });
+        } else {
+          mapRef.current.fitBounds(bounds, { padding: 80, maxZoom: 6, duration: 0 });
+        }
+      });
 
       onReadyRef.current?.();
     }

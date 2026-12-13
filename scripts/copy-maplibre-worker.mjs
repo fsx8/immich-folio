@@ -9,10 +9,11 @@
  * nothing is fetched from a CDN.
  *
  * The destination name is version-less so the request in GlobeMap.tsx cannot
- * drift from the file an `npm update maplibre-gl` produces; the worker is
- * still cache-busted by Next's content hashing of public assets. Runs on
- * postinstall so a plain `npm install` is enough — which is also why the
- * file itself is gitignored rather than committed.
+ * drift from the file an `npm update maplibre-gl` produces; GlobeMap.tsx
+ * appends `?v=<version>` in `setWorkerUrl()` to bust caches on upgrades since
+ * Next.js does not content-hash files in `public/`. Runs on postinstall so a
+ * plain `npm install` is enough — which is also why the file itself is
+ * gitignored rather than committed.
  */
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';

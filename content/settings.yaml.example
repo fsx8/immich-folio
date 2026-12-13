@@ -61,7 +61,7 @@ map: true
 # key (set here or via CARTO_API_KEY in the runtime environment); without a
 # key, the map falls back to OpenStreetMap.
 # mapTiles:
-#   provider: carto-voyager # osm | carto-voyager | carto-positron | carto-dark-matter
+#   provider: carto-voyager # osm | carto-voyager | carto-positron | carto-dark-matter | eox-s2cloudless
 #   apiKey: your-carto-api-key
 #   renderer: globe # leaflet (default) | globe (MapLibre 3D globe on /map);
 #   # visitors with prefers-reduced-motion always get leaflet, whatever this says
