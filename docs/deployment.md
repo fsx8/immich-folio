@@ -123,18 +123,18 @@ PROOFING_WEBHOOK_URL=https://…         # notify on submitted client proofing s
 
 > Login and setup endpoints have their own, much lower limits that `RATE_LIMIT_RPM` does not raise — see [Rate Limiting](security.md#rate-limiting).
 
-> Behind a reverse proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (nginx/Traefik/Caddy = 1; Cloudflare in front of nginx = 2). Without it the client IP is read from a header the client itself can set, which defeats the brute-force limits on the password endpoints. See [Trusted Proxies](security.md#trusted-proxies).
+> Behind a reverse proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (nginx/Traefik/Caddy = 1; Cloudflare in front of nginx = 2). When left at `0`, proxy headers (`X-Forwarded-For` / `X-Real-IP`) are ignored to prevent IP spoofing, which places proxied visitors into a shared rate-limit bucket. See [Trusted Proxies](security.md#trusted-proxies).
 
 ## Docker Compose
 
 Every release is published to the GitHub Container Registry as
-`ghcr.io/ralksta/immich-folio`, for `linux/amd64` and `linux/arm64`. No checkout
+`ghcr.io/phareworks/immich-folio`, for `linux/amd64` and `linux/arm64`. No checkout
 is needed — a folder with this `docker-compose.yml` is enough:
 
 ```yaml
 services:
   lightbox:
-    image: ghcr.io/ralksta/immich-folio:latest
+    image: ghcr.io/phareworks/immich-folio:latest
     container_name: immich-folio
     restart: unless-stopped
     ports:
@@ -174,7 +174,7 @@ The `docker-compose.yml` in the repository builds the image from the checkout
 instead (`build: .`) — the route for running your own changes:
 
 ```bash
-git clone https://github.com/ralksta/immich-folio.git
+git clone https://github.com/phareworks/immich-folio.git
 cd immich-folio
 docker compose up -d --build
 ```
@@ -187,7 +187,7 @@ docker run -d \
   --restart unless-stopped \
   -p 7211:7211 \
   -v ./content:/app/content \
-  ghcr.io/ralksta/immich-folio:latest
+  ghcr.io/phareworks/immich-folio:latest
 ```
 
 Add `--env-file .env.local` to configure it through environment variables
@@ -329,6 +329,10 @@ cache miss and goes to `/api/image` as usual; every request after that is
 answered by the CDN and never reaches your server or the Immich box behind it.
 On a home connection with a slow uplink, that is the difference between a
 gallery that crawls and one that does not.
+
+<p align="center">
+  <img src="assets/architecture-privacy-pipeline.png" width="100%" alt="Privacy and delivery pipeline: private Immich server on LAN, Immich Folio proxy encrypting asset tokens and scrubbing GPS/XMP metadata, optional pull CDN caching media, and clean public portfolio in the visitor's browser" />
+</p>
 
 **Setting up the CDN.** Create a pull zone (Bunny), a distribution
 (CloudFront) or a CNAME'd subdomain (Cloudflare) whose origin is your public

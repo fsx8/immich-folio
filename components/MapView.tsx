@@ -14,7 +14,7 @@ import { resolveRenderer } from '@/lib/mapTiles';
 
 const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
   ssr: false,
-  loading: () => <div className="map-container" />,
+  loading: () => <div className="map-container map-container--placeholder" />,
 });
 
 // Same pattern as HeroCarousel: subscribe to the OS motion preference so a
@@ -148,10 +148,8 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
 
   if (error) {
     return (
-      <div
-        className="map-container__loading"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
-      >
+      <div className="map-container map-container--empty map-container__loading">
+        <div className="map-empty__visual" aria-hidden="true" />
         <p>{error.message}</p>
       </div>
     );
@@ -217,7 +215,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
           <LeafletMap markers={markers} tileConfig={tileConfig} {...handlers} />
         )
       ) : (
-        <div className="map-container" />
+        <div className="map-container map-container--placeholder" />
       )}
     </div>
   );

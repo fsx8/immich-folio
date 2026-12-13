@@ -160,10 +160,41 @@ export const journal: AdminDictionary['journal'] = {
     moveDown: 'Sposta giù il blocco',
     deleteBlock: 'Elimina il blocco',
     resize: 'Ridimensiona editor e anteprima',
+    undo: 'Annulla',
+    redo: 'Ripeti',
+    blockDeleted: 'Blocco rimosso',
+    insertBlockHere: 'Inserisci blocco qui',
+    addPhotoUnified: '+ Foto',
+    sidePanelLabel: 'Vista editor',
+    panelFocus: 'Modifica',
+    panelFilmstrip: 'Pellicola',
+    panelPreview: 'Anteprima',
+    filmstripAlbumSelect: 'Album di origine',
+    filmstripChooseAlbum: 'Scegli un album Immich…',
+    filmstripLoading: 'Caricamento foto…',
+    filmstripEmpty: 'Nessuna foto in questa vista.',
+    filmstripLoadMore: 'Carica altre',
+    filmstripHint:
+      'Trascina una foto nel racconto o su un’altra foto per unirle. Fai clic per aggiungere.',
+    filmstripUsedBadge: 'Usata',
+    dropPhotoHere: 'Rilascia la foto qui',
+    snapToCombine: 'Unisci in coppia / griglia',
+    shuffleRhythm: 'Ritmo',
+    rhythmEditorial: 'Editoriale',
+    rhythmMagazine: 'Rivista',
+    rhythmCinema: 'Cinema (Piena)',
+    slashPhoto: 'Foto (1, Coppia o Griglia)',
+    slashHeading: 'Titolo',
+    slashQuote: 'Citazione',
+    slashFacts: 'Dati',
+    slashAlbum: 'Album Immich',
+    slashMap: 'Mappa',
+    slashEmpty: 'Nessun blocco corrispondente',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
   pickerTitles: {
+    unifiedPhotos: 'Aggiungi foto (1 = Foto, 2 = Coppia, 3+ = Griglia)',
     storyPhoto: 'Seleziona una foto per l’articolo',
     photos: 'Aggiungi foto (un blocco per foto)',
     pair: 'Seleziona le foto per la coppia',
@@ -187,6 +218,7 @@ export const journal: AdminDictionary['journal'] = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Livello del titolo',
+    headingPlaceholder: 'Titolo...',
     text: 'Testo',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Testo (**grassetto**, *corsivo*, [link](https://…))',
@@ -205,16 +237,27 @@ export const journal: AdminDictionary['journal'] = {
     layoutWide: 'Larga (larghezza estesa)',
     layoutFullbleed: 'A tutta pagina (da bordo a bordo)',
     changePhotoButton: 'Cambia foto',
+    pillContained: 'Contenuta',
+    pillWide: 'Larga',
+    pillFullbleed: 'Piena',
+    setCover: 'Copertina',
+    pairWithNext: 'Abbina',
+    splitPair: 'Dividi in 2',
+    replacePhoto: 'Sostituisci',
+    useImmichCaption: 'Usa testo Immich',
     captionPlaceholder: 'Didascalia (facoltativa)',
     changePairPhoto: (n: number) => `Cambia la foto ${n} della coppia`,
     pickPairPhoto: (n: number) => `Scegli la foto ${n} della coppia`,
     pickPairSlot: (n: number) => `+ Scegli la foto n. ${n}`,
     pickBoth: 'Scegli entrambe le foto',
+    swapPair: 'Scambia',
     pairCaptionPlaceholder: 'Didascalia comune della coppia (facoltativa)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Miniatura',
     pickGridSlot: (n: number) => `+ Scegli n. ${n}`,
     removePhoto: (n: number) => `Rimuovi la foto n. ${n}`,
+    movePhotoLeft: (n: number) => `Sposta prima la foto n. ${n}`,
+    movePhotoRight: (n: number) => `Sposta dopo la foto n. ${n}`,
     addPhoto: 'Aggiungi foto',
     pickSeveral: 'Scegline diverse',
     gridHint: 'Tre o più foto, disposte in righe da tre.',
@@ -223,6 +266,7 @@ export const journal: AdminDictionary['journal'] = {
     factValuePlaceholder: 'Valore, es. 21 km',
     removeFact: (n: number) => `Rimuovi il dato n. ${n}`,
     addFact: 'Aggiungi dato',
+    fillFactsFromPhotos: 'Compila dalle foto',
     changeAlbum: 'Cambia album',
     pickAlbum: 'Scegli un album',
     albumPhotoCount: (n: number) => `${n} foto nell’album`,
@@ -235,6 +279,7 @@ export const journal: AdminDictionary['journal'] = {
     albumLayoutGrid: 'Griglia (righe da tre)',
     albumLayoutPairs: 'Coppie (righe da due)',
     albumLayoutWide: 'Larghe (una per riga)',
+    albumLayoutSmart: 'Ritmo editoriale intelligente (coppie e ampie automatiche)',
     albumCaptionPlaceholder: 'Didascalia per la serie (facoltativa)',
     albumHint:
       'Le foto seguono l’ordine dell’album (prima viene l’eventuale ordine manuale della galleria). Quantità e Salta ne scelgono una parte; lascia vuota la quantità per averle tutte.',
@@ -258,6 +303,7 @@ export const journal: AdminDictionary['journal'] = {
     addPhotoPin: 'Segnaposto foto',
     addAllPhotos: 'Tutte le foto geolocalizzate',
     connectLine: 'Collega i segnaposto con una linea',
+    mapClickHint: 'Fai clic sulla mappa per aggiungere una tappa.',
     mapHint:
       'I punti inseriti a mano compaiono subito nell’anteprima. I segnaposto delle foto vengono posizionati sulla pagina online in base al GPS della foto, rispettando la precisione della posizione dell’album.',
   },
@@ -294,5 +340,53 @@ export const journal: AdminDictionary['journal'] = {
     widthLabel: 'Larghezza dell’anteprima',
     desktop: 'Desktop',
     mobile: 'Smartphone',
+  },
+
+  autoComposeLabels: {
+    dayPrefix: 'Giorno',
+    morning: 'Mattina',
+    afternoon: 'Pomeriggio',
+    evening: 'Sera',
+    date: 'Data',
+    places: 'Luoghi',
+    gear: 'Attrezzatura',
+    distance: 'Distanza',
+    photos: 'Foto',
+  },
+
+  lighttable: {
+    title: (albumName?: string) =>
+      albumName ? `Tavolo luminoso: ${albumName}` : 'Tavolo luminoso',
+    albumStats: (total: number, favs: number) =>
+      favs > 0 ? `${total} foto · ${favs} preferite` : `${total} foto`,
+    filterAll: (n: number) => `Tutte (${n})`,
+    filterFavorites: (n: number) => `Preferite (${n})`,
+    filterByDay: 'Filtra per giorno',
+    allDays: (n: number) => `Tutti i ${n} giorni`,
+    dayOption: (n: number, date: string) => `Giorno ${n} (${date})`,
+    searchPlaceholder: 'Filtra per nome, luogo o descrizione…',
+    selectVisible: (n: number) => `Seleziona visibili (${n})`,
+    clear: 'Svuota',
+    gridLabel: 'Foto dell’album',
+    noMatch: 'Nessuna foto corrisponde al filtro.',
+    toggleRhythm: 'Ritmo automatico',
+    toggleChapters: 'Capitoli giorno/luogo',
+    toggleFacts: 'Dati',
+    toggleMap: 'Mappa',
+    toggleDescriptions: (n: number) => `Usa didascalie Immich (${n})`,
+    summaryText: (s: {
+      photoCount: number;
+      chapterCount: number;
+      placeCount: number;
+      hasMap: boolean;
+    }) => {
+      const parts = [`${s.photoCount} foto`];
+      if (s.chapterCount > 0) parts.push(`${s.chapterCount} capitoli`);
+      if (s.placeCount > 0) parts.push(`${s.placeCount} luoghi`);
+      if (s.hasMap) parts.push('Mappa');
+      return parts.join(' · ');
+    },
+    pickPrompt: 'Scegli le foto da includere nella storia.',
+    confirm: (n: number) => (n === 1 ? 'Aggiungi 1 foto' : `Usa ${n} foto`),
   },
 };

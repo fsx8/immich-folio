@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { canSelectMore, matchesQuery, toggleSelection } from '@/lib/admin/assetSelection';
-import { IconCheck, IconFolder, IconImage, IconSearch, IconStar } from './Icons';
+import { IconCheck, IconFolder, IconImage, IconSearch, IconSparkles, IconStar } from './Icons';
 import { useScrollLock } from './useScrollLock';
 import AlbumPicker from './AlbumPicker';
 import { useAdminDictionary } from './AdminI18n';
@@ -44,6 +44,34 @@ type Tab = 'album' | 'favorites' | 'all';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/**
+ * Remember the last source/album chosen across picker openings in the same
+ * session so adding several photos from an album doesn't snap back to Favorites.
+ */
+let lastPickerSource: { tab: Tab; albumId?: string } | null = null;
+
+export function resetLastPickerSource() {
+  lastPickerSource = null;
+}
+
+function resolveInitialSource(
+  albumId: string | undefined,
+  albumOnly: boolean,
+  enableAlbumSelection: boolean,
+): { tab: Tab; albumId?: string } {
+  if (albumOnly || albumId) return { tab: 'album', albumId };
+  if (lastPickerSource) {
+    if (lastPickerSource.tab === 'album') {
+      if (enableAlbumSelection && lastPickerSource.albumId) {
+        return { tab: 'album', albumId: lastPickerSource.albumId };
+      }
+      return { tab: 'favorites', albumId: undefined };
+    }
+    return { tab: lastPickerSource.tab, albumId: lastPickerSource.albumId };
+  }
+  return { tab: 'favorites', albumId: undefined };
+}
+
 export default function AssetPicker({
   onSelect,
   onSelectMany,
@@ -62,8 +90,9 @@ export default function AssetPicker({
   const dict = useAdminDictionary();
   const t = dict.pickers.assetPicker;
   const multi = onSelectMany !== undefined;
-  const [tab, setTab] = useState<Tab>(albumOnly || albumId ? 'album' : 'favorites');
-  const [activeAlbumId, setActiveAlbumId] = useState(albumId);
+  const initialSource = resolveInitialSource(albumId, albumOnly, enableAlbumSelection);
+  const [tab, setTab] = useState<Tab>(initialSource.tab);
+  const [activeAlbumId, setActiveAlbumId] = useState(initialSource.albumId);
   const [albumList, setAlbumList] = useState<Parameters<typeof AlbumPicker>[0]['albums'] | null>(
     null,
   );
@@ -77,6 +106,8 @@ export default function AssetPicker({
   const [hasMore, setHasMore] = useState(false);
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'text' | 'smart'>('text');
+  const [smartFallback, setSmartFallback] = useState(false);
   const [selected, setSelected] = useState<string[]>(initialSelectedAssetIds);
   const [uuidInput, setUuidInput] = useState('');
   const [uuidError, setUuidError] = useState('');
@@ -135,28 +166,37 @@ export default function AssetPicker({
           page: pageNum.toString(),
           favorites: tab === 'favorites' ? 'true' : 'false',
         });
-        if (serverQuery) params.set('q', serverQuery);
+        if (serverQuery) {
+          params.set('q', serverQuery);
+          if (searchMode === 'smart') params.set('mode', 'smart');
+        }
         url = `/api/admin/assets?${params}`;
       }
-      const r = await adminGet<{ assets: AssetInfo[]; nextPage: unknown }>(url, dict.shell);
+      const r = await adminGet<{
+        assets: AssetInfo[];
+        nextPage: unknown;
+        smartFallback?: boolean;
+      }>(url, dict.shell);
       if (!current()) return;
       if (r.error !== null) {
         setLoadError(r.error);
       } else {
         const data = r.data;
+        const incoming = data.assets ?? [];
         setAssets((prev) => {
-          if (!append) return data.assets;
+          if (!append) return incoming;
           // Merged filename + description pages can overlap across pages.
           const seen = new Set(prev.map((a) => a.id));
-          return [...prev, ...data.assets.filter((a) => !seen.has(a.id))];
+          return [...prev, ...incoming.filter((a) => !seen.has(a.id))];
         });
+        setSmartFallback(Boolean(data.smartFallback));
         setHasMore(data.nextPage !== null);
         setPage(pageNum);
       }
       setLoading(false);
       setLoadingMore(false);
     },
-    [tab, activeAlbumId, serverQuery, dict.shell],
+    [tab, activeAlbumId, serverQuery, searchMode, dict.shell],
   );
 
   useEffect(() => {
@@ -275,7 +315,10 @@ export default function AssetPicker({
               <button
                 className={`asset-picker-tab ${tab === 'favorites' ? 'active' : ''}`}
                 aria-pressed={tab === 'favorites'}
-                onClick={() => setTab('favorites')}
+                onClick={() => {
+                  setTab('favorites');
+                  if (!albumOnly) lastPickerSource = { tab: 'favorites', albumId: activeAlbumId };
+                }}
               >
                 <IconStar size={14} />
                 {t.tabs.favorites}
@@ -283,7 +326,10 @@ export default function AssetPicker({
               <button
                 className={`asset-picker-tab ${tab === 'all' ? 'active' : ''}`}
                 aria-pressed={tab === 'all'}
-                onClick={() => setTab('all')}
+                onClick={() => {
+                  setTab('all');
+                  if (!albumOnly) lastPickerSource = { tab: 'all', albumId: activeAlbumId };
+                }}
               >
                 <IconImage size={14} />
                 {t.tabs.allPhotos}
@@ -312,11 +358,34 @@ export default function AssetPicker({
               }
             }}
             maxLength={100}
-            placeholder={tab === 'album' ? t.filterAlbumPlaceholder : t.searchPlaceholder}
+            placeholder={
+              tab === 'album'
+                ? t.filterAlbumPlaceholder
+                : searchMode === 'smart'
+                  ? t.smartSearchPlaceholder
+                  : t.searchPlaceholder
+            }
             aria-label={t.searchLabel}
             className="asset-picker-search-input"
           />
+          {tab !== 'album' && (
+            <button
+              type="button"
+              className={`admin-btn admin-btn-xs ${searchMode === 'smart' ? 'admin-btn-primary' : ''}`}
+              aria-pressed={searchMode === 'smart'}
+              title={t.smartSearchHint}
+              onClick={() => setSearchMode((m) => (m === 'smart' ? 'text' : 'smart'))}
+            >
+              <IconSparkles size={12} />
+              {t.smartSearchToggle}
+            </button>
+          )}
         </div>
+        {tab !== 'album' && searchMode === 'smart' && smartFallback && serverQuery && (
+          <p className="empty-hint" style={{ padding: '0.25rem 1rem 0', margin: 0 }}>
+            {t.smartSearchFallback}
+          </p>
+        )}
 
         {/* Asset Grid */}
         <div
@@ -447,6 +516,7 @@ export default function AssetPicker({
             onSelect={(id) => {
               setActiveAlbumId(id);
               setTab('album');
+              if (!albumOnly) lastPickerSource = { tab: 'album', albumId: id };
               setQueryInput('');
               setQuery('');
               setShowAlbumPicker(false);

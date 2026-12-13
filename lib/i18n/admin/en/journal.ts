@@ -151,10 +151,41 @@ export const journal = {
     moveDown: 'Move block down',
     deleteBlock: 'Delete block',
     resize: 'Resize editor and preview',
+    undo: 'Undo',
+    redo: 'Redo',
+    blockDeleted: 'Block removed',
+    insertBlockHere: 'Insert block here',
+    addPhotoUnified: '+ Photo(s)',
+    sidePanelLabel: 'Editor view',
+    panelFocus: 'Focus',
+    panelFilmstrip: 'Filmstrip',
+    panelPreview: 'Preview',
+    filmstripAlbumSelect: 'Source album',
+    filmstripChooseAlbum: 'Choose an Immich album…',
+    filmstripLoading: 'Loading photos…',
+    filmstripEmpty: 'No photos in this view.',
+    filmstripLoadMore: 'Load more',
+    filmstripHint:
+      'Drag a photo onto the story or onto another photo to snap them together. Click to append.',
+    filmstripUsedBadge: 'In story',
+    dropPhotoHere: 'Drop photo here',
+    snapToCombine: 'Snap into pair / grid',
+    shuffleRhythm: 'Rhythm',
+    rhythmEditorial: 'Editorial',
+    rhythmMagazine: 'Magazine Mix',
+    rhythmCinema: 'Cinema (Fullbleed)',
+    slashPhoto: 'Photo(s) (1, Pair, or Grid)',
+    slashHeading: 'Heading',
+    slashQuote: 'Quote',
+    slashFacts: 'Facts box',
+    slashAlbum: 'Immich album',
+    slashMap: 'Route map',
+    slashEmpty: 'No matching block',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
   pickerTitles: {
+    unifiedPhotos: 'Add Photo(s) (1 = Photo, 2 = Pair, 3+ = Grid)',
     storyPhoto: 'Select Photo for the Entry',
     photos: 'Add Photos (one block each)',
     pair: 'Select Photos for Pair',
@@ -178,6 +209,7 @@ export const journal = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Heading level',
+    headingPlaceholder: 'Heading...',
     text: 'Text',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Text (**bold**, *italic*, [link](https://…))',
@@ -196,16 +228,27 @@ export const journal = {
     layoutWide: 'Wide (Expanded Width)',
     layoutFullbleed: 'Fullbleed (Edge to Edge)',
     changePhotoButton: 'Change Photo',
+    pillContained: 'Contained',
+    pillWide: 'Wide',
+    pillFullbleed: 'Full',
+    setCover: 'Cover',
+    pairWithNext: 'Pair with next',
+    splitPair: 'Split into 2',
+    replacePhoto: 'Replace',
+    useImmichCaption: 'Use Immich caption',
     captionPlaceholder: 'Caption (optional)',
     changePairPhoto: (n: number) => `Change photo ${n} of the pair`,
     pickPairPhoto: (n: number) => `Pick photo ${n} of the pair`,
     pickPairSlot: (n: number) => `+ Pick Photo #${n}`,
     pickBoth: 'Pick both photos',
+    swapPair: 'Swap',
     pairCaptionPlaceholder: 'Shared caption for pair (optional)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Thumb',
     pickGridSlot: (n: number) => `+ Pick #${n}`,
     removePhoto: (n: number) => `Remove photo #${n}`,
+    movePhotoLeft: (n: number) => `Move photo #${n} earlier`,
+    movePhotoRight: (n: number) => `Move photo #${n} later`,
     addPhoto: 'Add photo',
     pickSeveral: 'Pick several',
     gridHint: 'Three or more photos, laid out in rows of three.',
@@ -214,6 +257,7 @@ export const journal = {
     factValuePlaceholder: 'Value, e.g. 21 km',
     removeFact: (n: number) => `Remove fact #${n}`,
     addFact: 'Add fact',
+    fillFactsFromPhotos: 'Fill from story photos',
     changeAlbum: 'Change album',
     pickAlbum: 'Pick album',
     albumPhotoCount: (n: number) => `${n} photos in album`,
@@ -226,6 +270,7 @@ export const journal = {
     albumLayoutGrid: 'Grid (rows of three)',
     albumLayoutPairs: 'Pairs (rows of two)',
     albumLayoutWide: 'Wide (one per row)',
+    albumLayoutSmart: 'Smart Editorial Rhythm (auto pairs & wides)',
     albumCaptionPlaceholder: 'Caption for the set (optional)',
     albumHint:
       "Photos follow the album's order (a manual order in the gallery comes first). Count and skip pick a slice; leave count empty for all.",
@@ -249,6 +294,7 @@ export const journal = {
     addPhotoPin: 'Photo pin',
     addAllPhotos: 'All geotagged photos',
     connectLine: 'Connect pins with a line',
+    mapClickHint: 'Click on the map to drop a stop pin.',
     mapHint:
       "Typed points show in the preview right away. Photo pins are placed on the live page from the photo's GPS, under the album's location precision.",
   },
@@ -285,5 +331,53 @@ export const journal = {
     widthLabel: 'Preview width',
     desktop: 'Desktop',
     mobile: 'Mobile',
+  },
+
+  autoComposeLabels: {
+    dayPrefix: 'Day',
+    morning: 'Morning',
+    afternoon: 'Afternoon',
+    evening: 'Evening',
+    date: 'Date',
+    places: 'Places',
+    gear: 'Gear',
+    distance: 'Distance',
+    photos: 'Photos',
+  },
+
+  lighttable: {
+    title: (albumName?: string) => (albumName ? `Lighttable: ${albumName}` : 'Album Lighttable'),
+    albumStats: (total: number, favs: number) =>
+      favs > 0 ? `${total} photos · ${favs} favorites` : `${total} photos`,
+    filterAll: (n: number) => `All (${n})`,
+    filterFavorites: (n: number) => `Favorites (${n})`,
+    filterByDay: 'Filter by day',
+    allDays: (n: number) => `All ${n} days`,
+    dayOption: (n: number, date: string) => `Day ${n} (${date})`,
+    searchPlaceholder: 'Filter by filename, place, or description…',
+    selectVisible: (n: number) => `Select visible (${n})`,
+    clear: 'Clear',
+    gridLabel: 'Album photos',
+    noMatch: 'No photos match this filter.',
+    toggleRhythm: 'Auto-rhythm',
+    toggleChapters: 'Day/place chapters',
+    toggleFacts: 'Facts box',
+    toggleMap: 'Route map',
+    toggleDescriptions: (n: number) => `Use Immich captions (${n})`,
+    summaryText: (s: {
+      photoCount: number;
+      chapterCount: number;
+      placeCount: number;
+      hasMap: boolean;
+    }) => {
+      const parts = [`${s.photoCount} ${s.photoCount === 1 ? 'photo' : 'photos'}`];
+      if (s.chapterCount > 0) parts.push(`${s.chapterCount} chapters`);
+      if (s.placeCount > 0)
+        parts.push(`${s.placeCount} ${s.placeCount === 1 ? 'place' : 'places'}`);
+      if (s.hasMap) parts.push('Map');
+      return parts.join(' · ');
+    },
+    pickPrompt: 'Pick the photos you want to include in your story.',
+    confirm: (n: number) => (n === 1 ? 'Add 1 photo' : `Use ${n} photos`),
   },
 };

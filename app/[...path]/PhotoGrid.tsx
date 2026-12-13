@@ -13,8 +13,14 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { Lightbox, type LightboxWatermark } from '@/components/Lightbox';
+import dynamic from 'next/dynamic';
+import type { LightboxWatermark } from '@/components/Lightbox';
 import { IconHeart } from '@/components/Icons';
+
+const Lightbox = dynamic(
+  () => import('@/components/Lightbox').then((m) => ({ default: m.Lightbox })),
+  { ssr: false },
+);
 import { FadeIn } from '@/components/FadeIn';
 import type { ProofSessionInit } from '@/components/ProofingContext';
 import { useProofing } from '@/components/useProofing';
@@ -103,10 +109,12 @@ function PhotoGridInner({
   gridStyle,
   watermark,
   showExifPanel = true,
+  albumName,
 }: PhotoGridProps) {
   const t = useDictionary();
   const proofing = useProofing();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [startWithSlideshow, setStartWithSlideshow] = useState(false);
   // Tracks whether this session pushed a `?photo=` history entry when opening
   // the lightbox, so closing can pop it via `history.back()` instead of
   // pushing a second entry that traps Browser Back.
@@ -225,6 +233,7 @@ function PhotoGridInner({
   );
 
   const closeLightbox = useCallback(() => {
+    setStartWithSlideshow(false);
     setLightboxIndex(null);
     if (pushedHistoryRef.current) {
       pushedHistoryRef.current = false;
@@ -237,6 +246,16 @@ function PhotoGridInner({
       window.location.pathname + buildPhotoQuery(window.location.search, null),
     );
   }, []);
+
+  useEffect(() => {
+    const handleStartSlideshow = () => {
+      if (displayedAssets.length === 0) return;
+      setStartWithSlideshow(true);
+      openLightbox(0);
+    };
+    window.addEventListener('folio:start-slideshow', handleStartSlideshow);
+    return () => window.removeEventListener('folio:start-slideshow', handleStartSlideshow);
+  }, [displayedAssets.length, openLightbox]);
 
   const goNext = useCallback(() => {
     setLightboxIndex((prev) => (prev !== null ? (prev + 1) % displayedAssets.length : null));
@@ -271,6 +290,8 @@ function PhotoGridInner({
       // to widen the wrapper, which is the grid cell (#825). Its 16:9 comes
       // from the stylesheet, so it takes no aspect ratio of its own here.
       const featured = layout === 'showcase' && index === 0;
+
+      const isPriority = layout === 'showcase' ? index === 0 : index < 4;
 
       return (
         <FadeIn
@@ -309,7 +330,7 @@ function PhotoGridInner({
                   alt={asset.caption ?? ''}
                   fill
                   sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
-                  loading={index < 6 ? 'eager' : 'lazy'}
+                  {...(isPriority ? { priority: true } : { loading: index < 6 ? 'eager' : 'lazy' })}
                   {...(asset.blurDataURL
                     ? { placeholder: 'blur' as const, blurDataURL: asset.blurDataURL }
                     : {})}
@@ -360,16 +381,12 @@ function PhotoGridInner({
                   padding: 0,
                 }}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
+                <IconHeart
+                  size={24}
                   fill={isFav ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
             )}
           </div>
@@ -465,6 +482,9 @@ function PhotoGridInner({
           onClose={closeLightbox}
           onNext={goNext}
           onPrev={goPrev}
+          onJumpTo={setLightboxIndex}
+          initialSlideshow={startWithSlideshow}
+          albumName={albumName}
           watermark={watermark}
           showExifToggle={showExifPanel}
         />

@@ -164,10 +164,41 @@ export const journal: AdminDictionary['journal'] = {
     moveDown: 'Descendre le bloc',
     deleteBlock: 'Supprimer le bloc',
     resize: 'Redimensionner l’éditeur et l’aperçu',
+    undo: 'Annuler',
+    redo: 'Rétablir',
+    blockDeleted: 'Bloc supprimé',
+    insertBlockHere: 'Insérer un bloc ici',
+    addPhotoUnified: '+ Image(s)',
+    sidePanelLabel: 'Vue de l’éditeur',
+    panelFocus: 'Édition',
+    panelFilmstrip: 'Pellicule',
+    panelPreview: 'Aperçu',
+    filmstripAlbumSelect: 'Album source',
+    filmstripChooseAlbum: 'Choisir un album Immich…',
+    filmstripLoading: 'Chargement des photos…',
+    filmstripEmpty: 'Aucune photo dans cette vue.',
+    filmstripLoadMore: 'Charger plus',
+    filmstripHint:
+      'Glissez une photo dans le récit ou sur une autre photo pour les associer. Cliquez pour ajouter.',
+    filmstripUsedBadge: 'Utilisée',
+    dropPhotoHere: 'Déposer la photo ici',
+    snapToCombine: 'Associer en paire / grille',
+    shuffleRhythm: 'Rythme',
+    rhythmEditorial: 'Éditorial',
+    rhythmMagazine: 'Mix Magazine',
+    rhythmCinema: 'Cinéma (Plein)',
+    slashPhoto: 'Photo(s) (1, Paire ou Grille)',
+    slashHeading: 'Titre',
+    slashQuote: 'Citation',
+    slashFacts: 'Repères',
+    slashAlbum: 'Album Immich',
+    slashMap: 'Carte',
+    slashEmpty: 'Aucun bloc correspondant',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
   pickerTitles: {
+    unifiedPhotos: 'Ajouter des photos (1 = Photo, 2 = Paire, 3+ = Grille)',
     storyPhoto: 'Choisir une photo pour l’article',
     photos: 'Ajouter des photos (un bloc chacune)',
     pair: 'Choisir les photos de la paire',
@@ -191,6 +222,7 @@ export const journal: AdminDictionary['journal'] = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Niveau de titre',
+    headingPlaceholder: 'Titre…',
     text: 'Texte',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Texte (**gras**, *italique*, [lien](https://…))',
@@ -209,16 +241,27 @@ export const journal: AdminDictionary['journal'] = {
     layoutWide: 'Large (largeur étendue)',
     layoutFullbleed: 'Pleine largeur (bord à bord)',
     changePhotoButton: 'Changer la photo',
+    pillContained: 'Contenu',
+    pillWide: 'Large',
+    pillFullbleed: 'Plein',
+    setCover: 'Couverture',
+    pairWithNext: 'Associer',
+    splitPair: 'Séparer en 2',
+    replacePhoto: 'Remplacer',
+    useImmichCaption: 'Texte Immich',
     captionPlaceholder: 'Légende (facultatif)',
     changePairPhoto: (n: number) => `Changer la photo ${n} de la paire`,
     pickPairPhoto: (n: number) => `Choisir la photo ${n} de la paire`,
     pickPairSlot: (n: number) => `+ Choisir la photo n° ${n}`,
     pickBoth: 'Choisir les deux photos',
+    swapPair: 'Inverser',
     pairCaptionPlaceholder: 'Légende commune de la paire (facultatif)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Vignette',
     pickGridSlot: (n: number) => `+ Choisir n° ${n}`,
     removePhoto: (n: number) => `Retirer la photo n° ${n}`,
+    movePhotoLeft: (n: number) => `Avancer la photo n° ${n}`,
+    movePhotoRight: (n: number) => `Reculer la photo n° ${n}`,
     addPhoto: 'Ajouter une photo',
     pickSeveral: 'En choisir plusieurs',
     gridHint: 'Trois photos ou plus, disposées en rangées de trois.',
@@ -227,6 +270,7 @@ export const journal: AdminDictionary['journal'] = {
     factValuePlaceholder: 'Valeur, par ex. 21 km',
     removeFact: (n: number) => `Retirer le repère n° ${n}`,
     addFact: 'Ajouter un repère',
+    fillFactsFromPhotos: 'Remplir depuis les photos',
     changeAlbum: 'Changer d’album',
     pickAlbum: 'Choisir un album',
     albumPhotoCount: (n: number) => `${n} ${isOne(n) ? 'photo' : 'photos'} dans l’album`,
@@ -239,6 +283,7 @@ export const journal: AdminDictionary['journal'] = {
     albumLayoutGrid: 'Grille (rangées de trois)',
     albumLayoutPairs: 'Paires (rangées de deux)',
     albumLayoutWide: 'Large (une par rangée)',
+    albumLayoutSmart: 'Rythme éditorial intelligent (paires & grands formats auto)',
     albumCaptionPlaceholder: 'Légende de l’ensemble (facultatif)',
     albumHint:
       'Les photos suivent l’ordre de l’album (un ordre manuel dans la galerie passe en premier). Nombre et Ignorer en choisissent une tranche ; laissez le nombre vide pour toutes.',
@@ -262,6 +307,7 @@ export const journal: AdminDictionary['journal'] = {
     addPhotoPin: 'Marqueur photo',
     addAllPhotos: 'Toutes les photos géolocalisées',
     connectLine: 'Relier les marqueurs par une ligne',
+    mapClickHint: 'Cliquez sur la carte pour ajouter une étape.',
     mapHint:
       'Les points saisis s’affichent aussitôt dans l’aperçu. Les marqueurs photo sont placés sur la page en ligne d’après le GPS de la photo, selon la précision de localisation de l’album.',
   },
@@ -299,5 +345,53 @@ export const journal: AdminDictionary['journal'] = {
     widthLabel: 'Largeur de l’aperçu',
     desktop: 'Ordinateur',
     mobile: 'Mobile',
+  },
+
+  autoComposeLabels: {
+    dayPrefix: 'Jour',
+    morning: 'Matin',
+    afternoon: 'Après-midi',
+    evening: 'Soir',
+    date: 'Période',
+    places: 'Lieux',
+    gear: 'Matériel',
+    distance: 'Parcours',
+    photos: 'Vues',
+  },
+
+  lighttable: {
+    title: (albumName?: string) =>
+      albumName ? `Table lumineuse : ${albumName}` : 'Table lumineuse',
+    albumStats: (total: number, favs: number) =>
+      favs > 0 ? `${total} images · ${favs} favoris` : `${total} images`,
+    filterAll: (n: number) => `Toutes (${n})`,
+    filterFavorites: (n: number) => `Favoris (${n})`,
+    filterByDay: 'Filtrer par jour',
+    allDays: (n: number) => `Tous les ${n} jours`,
+    dayOption: (n: number, date: string) => `Jour ${n} (${date})`,
+    searchPlaceholder: 'Filtrer par nom, lieu ou description…',
+    selectVisible: (n: number) => `Tout sélectionner (${n})`,
+    clear: 'Effacer',
+    gridLabel: 'Photos de l’album',
+    noMatch: 'Aucune photo ne correspond.',
+    toggleRhythm: 'Rythme auto',
+    toggleChapters: 'Chapitres jour/lieu',
+    toggleFacts: 'Repères',
+    toggleMap: 'Carte',
+    toggleDescriptions: (n: number) => `Légendes Immich (${n})`,
+    summaryText: (s: {
+      photoCount: number;
+      chapterCount: number;
+      placeCount: number;
+      hasMap: boolean;
+    }) => {
+      const parts = [`${s.photoCount} ${s.photoCount === 1 ? 'image' : 'images'}`];
+      if (s.chapterCount > 0) parts.push(`${s.chapterCount} chapitres`);
+      if (s.placeCount > 0) parts.push(`${s.placeCount} lieux`);
+      if (s.hasMap) parts.push('Carte');
+      return parts.join(' · ');
+    },
+    pickPrompt: 'Choisissez les photos à inclure dans l’histoire.',
+    confirm: (n: number) => (n === 1 ? 'Ajouter 1 photo' : `Utiliser ${n} photos`),
   },
 };

@@ -8,6 +8,10 @@
 
 Advanced system settings are configured via environment variables in your `.env` or `.env.local` file.
 
+<p align="center">
+  <img src="assets/architecture-privacy-pipeline.png" width="100%" alt="Privacy and delivery pipeline: private Immich server on LAN, Immich Folio proxy encrypting asset tokens and scrubbing GPS/XMP metadata, optional pull CDN caching media, and clean public portfolio in the visitor's browser" />
+</p>
+
 ## Rate Limiting
 
 To protect against brute-force attacks and resource exhaustion, Immich Folio includes an in-memory rate limiter. Each endpoint has its own bucket, so heavy image traffic cannot exhaust the budget for the password endpoints.
@@ -33,7 +37,7 @@ The endpoints where a high limit would be the wrong default are fixed and not co
 
 ## Trusted Proxies
 
-If you run Immich Folio behind a reverse proxy (nginx, Traefik, Caddy, Cloudflare), tell it how many proxies sit in front. Without this, the rate limiter reads a client-supplied header and an attacker can pick their own bucket — defeating brute-force protection on the password endpoints.
+If you run Immich Folio behind a reverse proxy (nginx, Traefik, Caddy, Cloudflare), tell it how many proxies sit in front. At the default `TRUSTED_PROXY_HOPS=0`, forwarding headers are ignored to prevent IP spoofing (all visitors without `request.ip` share one rate-limit bucket, so image requests can hit limits prematurely).
 
 - `TRUSTED_PROXY_HOPS`: Number of reverse proxies in front of the app (default: `0`).
 
