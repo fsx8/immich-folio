@@ -4,6 +4,10 @@ FROM node:22-alpine AS base
 FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+# The postinstall script (npm ci runs it) exists only in the checkout, which
+# lands here with the later COPY . . — copy it first or every image build
+# exits 127 in npm ci.
+COPY scripts/copy-maplibre-worker.mjs ./scripts/
 RUN npm config set fetch-retry-maxtimeout 120000 && npm config set fetch-retry-mintimeout 20000
 RUN npm ci --omit=dev
 
@@ -11,6 +15,7 @@ RUN npm ci --omit=dev
 FROM base AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY scripts/copy-maplibre-worker.mjs ./scripts/
 RUN npm config set fetch-retry-maxtimeout 120000 && npm config set fetch-retry-mintimeout 20000
 RUN npm ci --verbose
 COPY . .
@@ -93,6 +98,7 @@ ENV HOSTNAME="0.0.0.0"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:7211/api/health || exit 1
 
-# Run as root initially so entrypoint can fix bind-mount permissions,
-# then drops to nextjs user via su-exec
+# Drops to nextjs:nodejs via su-exec when started as root (only fixing
+# bind-mount permissions if needed); also supports --user 1001:1001 directly
+# when /app/content is already writable by UID 1001.
 CMD ["./docker-entrypoint.sh"]

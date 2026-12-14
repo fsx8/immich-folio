@@ -15,6 +15,18 @@
   filter: grayscale(0.85) contrast(0.95);
 }
 
+/* The MapLibre globe (#945) carries the same data-map-filter-tiles attribute
+   (components/GlobeMap.tsx), but has no .leaflet-tile-pane — its tiles render
+   on the canvas, so the filter applies there. Markers and popups are DOM
+   overlays outside the canvas and stay unfiltered. */
+[data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg) grayscale(0.85) brightness(0.9) contrast(0.9);
+}
+
+[data-theme='light'] [data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: grayscale(0.85) contrast(0.95);
+}
+
 /* Leaflet paints #ddd behind the tiles, which shows as grey bands above and
    below the world at low zoom — bright bars on a dark preset. The page's own
    secondary surface takes its place. Doubled class to outrank Leaflet's
@@ -23,6 +35,14 @@
   background: var(--bg-secondary);
   /* Trap Leaflet's internal 400–1000 pane/control z-indexes so maps never
      paint over the fixed site header (100) or open mobile menu (101). */
+  isolation: isolate;
+  z-index: 0;
+}
+
+.maplibregl-map {
+  background: var(--bg-secondary);
+  /* Trap MapLibre's internal control/popup z-indexes below the fixed header
+     and open mobile menu, matching .leaflet-container above. */
   isolation: isolate;
   z-index: 0;
 }
@@ -49,6 +69,68 @@
 .leaflet-popup-content {
   margin: 0 !important;
   min-width: 200px;
+}
+
+/* The MapLibre globe's popups (#945) mirror the Leaflet ones above: stock
+   MapLibre paints a white bubble, which leaves the .map-popup heading
+   white-on-white in dark mode. Same variables, so both colour modes work.
+   !important outranks the maplibre-gl stylesheet GlobeMap loads. MapLibre
+   renders no wrapper element — the bubble is .maplibregl-popup-content
+   itself (the class is kept alongside in case a future release wraps it). */
+.maplibregl-popup-content-wrapper,
+.maplibregl-popup-content {
+  background: var(--bg-primary, #1a1a1a) !important;
+  color: var(--text-primary, #fff) !important;
+  border-radius: var(--radius-md, 4px) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.15)) !important;
+  padding: 0 !important;
+  font-family: var(--font-sans);
+  min-width: 200px;
+  overflow: hidden;
+}
+
+/* The tip is a 0x0 square whose four borders are transparent except the one
+   facing the anchor's opposite side, so only that side may be recoloured —
+   painting all four turns the triangle into a solid square. The shadow keeps
+   it visible over bright basemaps. */
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-tip {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+
+.maplibregl-popup-close-button {
+  background: rgba(0, 0, 0, 0.55) !important;
+  color: #fff !important;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0 var(--radius-md, 4px) 0 4px;
+}
+
+.maplibregl-popup-close-button:hover {
+  background: rgba(0, 0, 0, 0.8) !important;
+  color: #fff !important;
 }
 
 .map-popup {
@@ -154,6 +236,72 @@
   background: var(--bg-secondary, #222) !important;
 }
 
+/* ── MapLibre overrides (#945) ─────────────────────────────── */
+
+.maplibregl-ctrl-group {
+  background: var(--bg-primary, #1a1a1a) !important;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.15)) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--border-subtle, rgba(128, 128, 128, 0.15)) !important;
+}
+
+@media (hover: hover) {
+  .maplibregl-ctrl-group button:not(:disabled):hover {
+    background: var(--bg-secondary, #222) !important;
+  }
+}
+
+.maplibregl-ctrl-group button:not(:disabled):active {
+  background: var(--bg-secondary, #222) !important;
+}
+
+.maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+[data-theme='light'] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: none;
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--bg-primary, #1a1a1a) !important;
+  color: var(--text-secondary, #888) !important;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.15));
+  font-size: 0.625rem !important;
+  opacity: 0.85;
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: var(--text-secondary, #888) !important;
+}
+
+.maplibregl-ctrl-attrib-button {
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20' fill='%23d4d4d4'%3E %3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E %3C/svg%3E") !important;
+}
+
+[data-theme='light'] .maplibregl-ctrl-attrib-button {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20' fill='%23222'%3E %3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E %3C/svg%3E") !important;
+}
+
+.maplibregl-ctrl-attrib-button:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-attrib-button:focus-visible,
+.maplibregl-ctrl-group button:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent, #e60012);
+}
+
+.map-marker-wrapper:focus-visible {
+  outline: 2px solid var(--accent, #e60012);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
 /* ── Studio Modern overrides ───────────────────────────────── */
 
 [data-preset='studio-modern'] .map-marker {
@@ -172,15 +320,32 @@
 }
 
 [data-preset='studio-modern'] .leaflet-popup-content-wrapper,
-[data-preset='studio-modern'] .leaflet-popup-tip {
+[data-preset='studio-modern'] .leaflet-popup-tip,
+[data-preset='studio-modern'] .maplibregl-popup-content-wrapper,
+[data-preset='studio-modern'] .maplibregl-popup-content {
   border-radius: 0 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
 [data-preset='studio-modern'][data-theme='light'] .leaflet-popup-content-wrapper,
-[data-preset='studio-modern'][data-theme='light'] .leaflet-popup-tip {
+[data-preset='studio-modern'][data-theme='light'] .leaflet-popup-tip,
+[data-preset='studio-modern'][data-theme='light'] .maplibregl-popup-content-wrapper,
+[data-preset='studio-modern'][data-theme='light'] .maplibregl-popup-content {
   border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+[data-preset='studio-modern'] .maplibregl-ctrl-group,
+[data-preset='studio-modern'] .maplibregl-ctrl-group button:focus:first-child,
+[data-preset='studio-modern'] .maplibregl-ctrl-group button:focus:last-child,
+[data-preset='studio-modern'] .maplibregl-ctrl-group button:focus:only-child,
+[data-preset='studio-modern'] .maplibregl-popup-close-button,
+[data-preset='studio-modern'] .maplibregl-popup-close-button:hover {
+  border-radius: 0 !important;
+}
+
+[data-preset='studio-modern'] .map-marker-wrapper:focus-visible {
+  border-radius: 0;
 }
 
 [data-preset='studio-modern'] .map-popup__cover {

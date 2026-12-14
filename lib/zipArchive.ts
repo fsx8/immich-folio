@@ -137,6 +137,14 @@ export const REFUSAL_PALETTES: Record<string, { dark: Palette; light: Palette }>
     dark: { bg: '#121613', text: '#e9eee9', muted: '#aab5ac' },
     light: { bg: '#f3f5f1', text: '#19201b', muted: '#434e46' },
   },
+  atelier: {
+    dark: { bg: '#131417', text: '#efede8', muted: '#bab6ac' },
+    light: { bg: '#f4f1ea', text: '#191816', muted: '#4a463f' },
+  },
+  darkroom: {
+    dark: { bg: '#11100f', text: '#f0ebe3', muted: '#beb6aa' },
+    light: { bg: '#f3efe8', text: '#1a1714', muted: '#4d453c' },
+  },
 };
 
 const HEX_COLOUR = /^#[0-9a-f]{3,8}$/i;
@@ -513,6 +521,18 @@ export function streamArchive(
           );
           continue;
         }
+        // Non-scrubbable formats (TIFF/DNG RAW, WebM, …) are omitted when
+        // Immich reports GPS coordinates so un-scrubbed location never leaks.
+        const hasKnownLocation =
+          asset.exifInfo?.latitude != null || asset.exifInfo?.longitude != null;
+        if (scrubbed.format === 'passthrough' && hasKnownLocation) {
+          dropped++;
+          await scrubbed.stream.cancel().catch(() => {});
+          console.warn(
+            `[Download] Left asset ${asset.id} out of the archive "${albumName}": non-scrubbable format (${result.contentType || 'unknown'}) has GPS coordinates.`,
+          );
+          continue;
+        }
         // An edited photo's rendition is expected as JPEG (#831); one the
         // scrubber passes through untouched stays out, as for the single
         // download.
@@ -520,7 +540,7 @@ export function streamArchive(
           dropped++;
           await scrubbed.stream.cancel().catch(() => {});
           console.warn(
-            `[Download] Left edited asset ${asset.id} out of the archive "${albumName}": Immich sent ${result.contentType || 'no type'}, which is not a JPEG or HEIF-family file.`,
+            `[Download] Left edited asset ${asset.id} out of the archive "${albumName}": Immich sent ${result.contentType || 'no type'}, which is not a scrubbable image format.`,
           );
           continue;
         }

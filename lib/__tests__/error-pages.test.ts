@@ -18,6 +18,11 @@ describe('not-found page', () => {
     expect(html()).toContain('href="/"');
   });
 
+  it('renders a decorative gallery wall visual hidden from screen readers', () => {
+    expect(html()).toContain('empty-state__visual--not-found');
+    expect(html()).toContain('aria-hidden="true"');
+  });
+
   // notFound() means Immich answered and the content is genuinely gone. If this
   // page hedged with "try again", a real 404 would look like a transient fault.
   it('does not suggest the problem is temporary', () => {
@@ -33,6 +38,12 @@ describe('error page', () => {
     const html = render(new Error('boom'));
     expect(html).toContain('Try again');
     expect(html).toContain('href="/"');
+  });
+
+  it('renders a decorative lens-cap visual hidden from screen readers', () => {
+    const html = render(new Error('boom'));
+    expect(html).toContain('empty-state__visual--error');
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it('surfaces the Next.js digest so a report can be traced to a log line', () => {

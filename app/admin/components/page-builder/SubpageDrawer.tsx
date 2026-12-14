@@ -16,6 +16,7 @@ import {
   IconEyeOff,
   IconGlobe,
   IconPencil,
+  IconQrCode,
   IconSearch,
   IconTrash,
   IconX,
@@ -27,6 +28,7 @@ import ZoomOverrideField from '../fields/ZoomOverrideField';
 import {
   normalizeSubpageGrid,
   type ActiveEditAlbumAddress,
+  type AlbumEntry,
   type HeroPickerTarget,
   type ImmichAlbumInfo,
   type PickerTarget,
@@ -42,6 +44,7 @@ import {
   PHOTO_GRID_GAP_MAX,
   slugify,
 } from '@/lib/config/schema';
+import { VALID_ALBUM_CARD_STYLES } from '@/lib/config/theme';
 import { useAdminDictionary } from '../AdminI18n';
 import { PAGE_LAYOUTS } from '@/lib/admin/layouts';
 
@@ -66,6 +69,8 @@ interface SubpageDrawerProps {
   onSectionAlbumDragEnd: (sectionIndex: number, event: DragEndEvent) => void;
   onPickAlbum: (target: PickerTarget | null) => void;
   onEditAlbum: (address: ActiveEditAlbumAddress | null) => void;
+  onShareAlbum?: (album: AlbumEntry, name: string) => void;
+  onShareSubpage?: () => void;
   onPickHero: (target: HeroPickerTarget | null) => void;
   getAlbumName: (id: string) => string;
   getAlbumCount: (id: string) => number;
@@ -107,6 +112,8 @@ export default function SubpageDrawer({
   onSectionAlbumDragEnd,
   onPickAlbum,
   onEditAlbum,
+  onShareAlbum,
+  onShareSubpage,
   onPickHero,
   getAlbumName,
   getAlbumCount,
@@ -116,6 +123,7 @@ export default function SubpageDrawer({
 }: SubpageDrawerProps) {
   const dict = useAdminDictionary();
   const t = dict.pages.subpageDrawer;
+  const cardStyleLabels = dict.settings.theme.albumCardStyles;
   const sheet = (
     <div
       className={`subpage-drawer-container${inline ? ' subpage-drawer-container--inline' : ''}`}
@@ -155,6 +163,16 @@ export default function SubpageDrawer({
           >
             /{slugify(sp.name)} ↗
           </a>
+          {onShareSubpage && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs admin-btn-secondary"
+              onClick={onShareSubpage}
+              title={dict.pages.shareDialog.shareButton}
+            >
+              <IconQrCode size={13} /> {dict.pages.shareDialog.shareButton}
+            </button>
+          )}
           {!inline && (
             <button className="admin-btn-icon" onClick={() => onClose()} title={t.close}>
               <IconX size={14} />
@@ -371,19 +389,42 @@ export default function SubpageDrawer({
                                   vanishes while you edit is worse than one that
                                   has no effect yet. */}
                 {sp.grid?.layout !== 'essay' && sp.essayText == null && (
-                  <GridOverrideFields
-                    label={t.coverGrid}
-                    hint={t.coverGridHint}
-                    columnsMin={COVER_GRID_COLUMNS_MIN}
-                    columnsMax={COVER_GRID_COLUMNS_MAX}
-                    gapMax={COVER_GRID_GAP_MAX}
-                    value={sp.coverGrid}
-                    onChange={(next) =>
-                      updateSubpage(spIndex, {
-                        coverGrid: normalizeSubpageGrid(next),
-                      })
-                    }
-                  />
+                  <>
+                    <div className="admin-field" style={{ marginTop: '1rem' }}>
+                      <label htmlFor="subpage-cover-style">{t.coverStyle}</label>
+                      <select
+                        id="subpage-cover-style"
+                        value={sp.coverStyle ?? ''}
+                        onChange={(e) =>
+                          updateSubpage(spIndex, {
+                            coverStyle: e.target.value || undefined,
+                          })
+                        }
+                      >
+                        <option value="">{t.coverStyleInherit}</option>
+                        {VALID_ALBUM_CARD_STYLES.map((style) => (
+                          <option key={style} value={style}>
+                            {cardStyleLabels[style].label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="admin-field-hint">{t.coverStyleHint}</p>
+                    </div>
+
+                    <GridOverrideFields
+                      label={t.coverGrid}
+                      hint={t.coverGridHint}
+                      columnsMin={COVER_GRID_COLUMNS_MIN}
+                      columnsMax={COVER_GRID_COLUMNS_MAX}
+                      gapMax={COVER_GRID_GAP_MAX}
+                      value={sp.coverGrid}
+                      onChange={(next) =>
+                        updateSubpage(spIndex, {
+                          coverGrid: normalizeSubpageGrid(next),
+                        })
+                      }
+                    />
+                  </>
                 )}
 
                 {/* Photo grid — the albums opened from this page.
@@ -469,6 +510,11 @@ export default function SubpageDrawer({
                             thumbnailId={getAlbumThumbnailId(album.id)}
                             highlighted={album.id === highlightedAlbumId}
                             onRemove={() => removeSubpageAlbum(spIndex, aIndex)}
+                            onShare={
+                              onShareAlbum
+                                ? () => onShareAlbum(album, getAlbumName(album.id))
+                                : undefined
+                            }
                             onEdit={() =>
                               onEditAlbum({
                                 type: 'subpage',
@@ -542,6 +588,11 @@ export default function SubpageDrawer({
                                 thumbnailId={getAlbumThumbnailId(album.id)}
                                 highlighted={album.id === highlightedAlbumId}
                                 onRemove={() => removeSectionAlbum(spIndex, secIndex, aIndex)}
+                                onShare={
+                                  onShareAlbum
+                                    ? () => onShareAlbum(album, getAlbumName(album.id))
+                                    : undefined
+                                }
                                 onEdit={() =>
                                   onEditAlbum({
                                     type: 'section',

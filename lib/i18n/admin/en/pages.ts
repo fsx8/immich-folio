@@ -158,6 +158,8 @@ export const pages = {
     uuidTitle: 'Immich album UUID',
     copyUuid: 'Copy UUID',
     copyUuidAria: 'Copy Immich album UUID',
+    createJournal: 'Create Journal',
+    createJournalTitle: 'Turn this album into a journal entry',
     done: 'Done',
   },
 
@@ -201,6 +203,9 @@ export const pages = {
     coverGrid: 'Album Cover Grid',
     coverGridHint:
       "Overrides how the album covers are tiled on this page — the photos inside the albums are not affected. Leave the column count empty to follow the site-wide grid setting, and the gap empty to keep the theme's own spacing. Tablet widths show at most two covers per row.",
+    coverStyle: 'Album Cover Style',
+    coverStyleInherit: 'Inherit from site theme',
+    coverStyleHint: 'Overrides the 3D presentation style of album covers on this page only.',
     photoGrid: 'Photo Grid (Albums On This Page)',
     photoGridHint:
       'How the photos inside every album on this page are laid out. Leave both empty to follow Settings › Grid; a single album can still override this in gallery.yaml.',
@@ -407,5 +412,23 @@ export const pages = {
     subpage: (slug: string) => `/${slug} is already a page.`,
     album: (slug: string) => `/${slug} is already a standalone album.`,
     journal: (slug: string) => `A journal entry already uses the slug "${slug}".`,
+  },
+  shareDialog: {
+    shareButton: 'Share & QR',
+    title: (name: string) => `Share “${name}”`,
+    urlLabel: 'Share URL',
+    copyLink: 'Copy link',
+    copied: 'Copied',
+    downloadSvg: 'Download SVG',
+    downloadPng: 'Download PNG',
+    openLink: 'Open link',
+    statusPublic: 'Public',
+    statusUnlisted: 'Unlisted (link only)',
+    statusPassword: 'Password required',
+    passwordNote: 'Visitors need the page or album password — share it separately.',
+    localhostHint:
+      'Set your public Site URL in Settings → SEO so exported QR codes point to your live domain.',
+    qrAlt: (name: string) => `QR code for ${name}`,
+    includeFavicon: 'Show site favicon in QR code',
   },
 };

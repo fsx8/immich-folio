@@ -24,7 +24,7 @@ override it in `gallery.yaml`. The three levels merge, most specific winning:
 > own photo spacing (2px `minimal`, 32px `editorial`, 40px `monograph`), and an
 > unset `gap` lets that stand. Setting one wins in every preset — which is what
 > `minimal`, `editorial` and `monograph` used to ignore
-> ([#513](https://github.com/ralksta/immich-folio/issues/513)).
+> ([#513](https://github.com/phareworks/immich-folio/issues/513)).
 
 ```yaml
 # settings.yaml — global defaults
@@ -91,7 +91,7 @@ setting and the theme respectively.
 
 > [!NOTE]
 > The covers and the photos shared a single `grid` key until
-> [#523](https://github.com/ralksta/immich-folio/issues/523), where a gap typed
+> [#523](https://github.com/phareworks/immich-folio/issues/523), where a gap typed
 > into the admin's cover field turned out to retune every photo grid on the page
 > as well. A `gallery.yaml` that predates the split has no `coverGrid`, so the
 > covers fall back to `grid` and the page renders exactly as before; the first
@@ -115,7 +115,8 @@ exif: # which groups may be shown at all
   caption: true # the description written in Immich
 map: true # the interactive world map at /map
 mapTiles: # optional runtime tile provider; defaults to OpenStreetMap
-  provider: osm # osm | carto-voyager | carto-positron | carto-dark-matter
+  provider: osm # osm | carto-voyager | carto-positron | carto-dark-matter | eox-s2cloudless
+  renderer: leaflet # leaflet (default) | globe — MapLibre 3D globe on /map
 transitions: true # smooth page transitions between routes
 scrollToTop: true # floating back-to-top arrow on long pages
 analytics: true # cookieless view counts, see below
@@ -125,34 +126,47 @@ about:
   enabled: true # the /about page, rendered from content/about.md
 ```
 
-| Key             | Default | Notes                                                              |
-| --------------- | ------- | ------------------------------------------------------------------ |
-| `lang`          | `en`    | Interface language, `<html lang>`, dates                           |
-| `adminLang`     | `lang`  | Admin panel language, see below                                    |
-| `mode`          | `dark`  | Visitor's starting colour mode, see below                          |
-| `exifOnHover`   | on      | The grid hover overlay only, see below                             |
-| `exif.*`        | on      | Per-group EXIF visibility, see below                               |
-| `map`           | **off** | Opt-in: must be set to `true` explicitly                           |
-| `mapTiles`      | `osm`   | Runtime tile provider for `/map` and journal map blocks, see below |
-| `transitions`   | on      |                                                                    |
-| `scrollToTop`   | on      |                                                                    |
-| `analytics`     | on      |                                                                    |
-| `zoom`          | **off** | Opt-in, see [Photo Zoom](gallery-features.md#photo-zoom)           |
-| `about.enabled` | on      | Needs a `content/about.md` to show anything                        |
+| Key                 | Default   | Notes                                                              |
+| ------------------- | --------- | ------------------------------------------------------------------ |
+| `lang`              | `en`      | Interface language, `<html lang>`, dates                           |
+| `adminLang`         | `lang`    | Admin panel language, see below                                    |
+| `mode`              | `dark`    | Visitor's starting colour mode, see below                          |
+| `exifOnHover`       | on        | The grid hover overlay only, see below                             |
+| `exif.*`            | on        | Per-group EXIF visibility, see below                               |
+| `map`               | **off**   | Opt-in: must be set to `true` explicitly                           |
+| `mapTiles`          | `osm`     | Runtime tile provider for `/map` and journal map blocks, see below |
+| `mapTiles.renderer` | `leaflet` | `globe` opts into the MapLibre 3D globe on `/map`, see below       |
+| `transitions`       | on        |                                                                    |
+| `scrollToTop`       | on        |                                                                    |
+| `analytics`         | on        |                                                                    |
+| `zoom`              | **off**   | Opt-in, see [Photo Zoom](gallery-features.md#photo-zoom)           |
+| `about.enabled`     | on        | Needs a `content/about.md` to show anything                        |
 
 ### Map tile provider
 
 By default, `/map` and journal map blocks load tiles from OpenStreetMap (no API
 key required, muted/inverted via CSS to match the site's colour mode). You can
 switch to a CARTO raster style — `carto-voyager`, `carto-positron`, or
-`carto-dark-matter` — under **Admin › General › Map tile provider** or via
-`mapTiles:` in `settings.yaml`.
+`carto-dark-matter` — or to the free satellite raster `eox-s2cloudless`
+(Sentinel-2 cloudless by EOX, no API key, zooms out to level 14) under
+**Admin › General › Map tile provider** or via `mapTiles:` in `settings.yaml`.
 
 CARTO styles require an API key (`mapTiles.apiKey` or the runtime environment
 variable `CARTO_API_KEY`, which takes precedence). Without a key, the map falls
 back to OpenStreetMap so it never renders "API KEY REQUIRED" tiles. Because
 visitors' browsers send the key with tile requests, restrict it to your site's
 domain in your CARTO account.
+
+### Map renderer
+
+`mapTiles.renderer` picks the engine behind `/map`: `leaflet` (the default)
+or `globe`, an opt-in [MapLibre](https://maplibre.org/) 3D globe — a rotating
+Earth when zoomed out that flattens to Mercator as the visitor zooms in. Both
+engines render the same markers and popups from the same data; journal map
+blocks always stay on Leaflet. `eox-s2cloudless` is the natural basemap for
+the globe. Visitors whose OS asks for reduced motion (`prefers-reduced-motion`)
+always get the flat Leaflet map, whatever this setting says — the globe's
+rotation and zoom animations are motion.
 
 ### Colour mode
 
@@ -165,7 +179,7 @@ A visitor's own choice from the header toggle is kept in their browser and
 always wins over this — `mode` only sets the starting point. The light/dark
 switch in the admin panel previews _your_ view and does not change what
 visitors get; that is what this setting is for
-([#512](https://github.com/ralksta/immich-folio/issues/512)).
+([#512](https://github.com/phareworks/immich-folio/issues/512)).
 
 ### EXIF visibility
 
@@ -177,7 +191,7 @@ the camera line in the album header — so they cannot disagree.
 of any setting, on the grounds that a caption is editorial rather than
 metadata — which left it as the one field nobody could switch off, and Immich
 descriptions are also where people keep private notes and whatever a decade of
-cataloguing software left behind ([#506](https://github.com/ralksta/immich-folio/issues/506)).
+cataloguing software left behind ([#506](https://github.com/phareworks/immich-folio/issues/506)).
 It is a group like any other now.
 
 `exifOnHover` predates the block and stays: it decides whether the grid shows
@@ -217,7 +231,7 @@ The admin panel has a language of its own, `adminLang`, with the same values.
 Left out, it follows `lang`; set it to run an English panel over a German site
 or the other way round. It is also under **Settings → General → Admin panel
 language**, and takes effect when the settings are saved. The whole panel is
-translated ([#604](https://github.com/ralksta/immich-folio/issues/604)). What
+translated ([#604](https://github.com/phareworks/immich-folio/issues/604)). What
 stays English are error messages the server sends back, the text a journal
 template inserts into a new entry (that is content, yours to edit), and the
 theme preset names and taglines, which the install wizard shares.

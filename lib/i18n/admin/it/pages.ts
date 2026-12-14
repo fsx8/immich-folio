@@ -171,6 +171,8 @@ export const pages: AdminDictionary['pages'] = {
     uuidTitle: 'UUID dell’album Immich',
     copyUuid: 'Copia UUID',
     copyUuidAria: 'Copia l’UUID dell’album Immich',
+    createJournal: 'Crea diario',
+    createJournalTitle: 'Trasforma questo album in un articolo del diario',
     done: 'Fatto',
   },
 
@@ -215,6 +217,10 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Griglia delle copertine degli album',
     coverGridHint:
       'Modifica la disposizione delle copertine degli album in questa pagina; le foto all’interno degli album non cambiano. Lascia vuoto il numero di colonne per seguire l’impostazione della griglia del sito, e vuota la spaziatura per mantenere quella del tema. Sui tablet compaiono al massimo due copertine per riga.',
+    coverStyle: 'Stile delle copertine degli album',
+    coverStyleInherit: 'Eredita dal tema del sito',
+    coverStyleHint:
+      'Sostituisce lo stile di presentazione 3D delle copertine degli album solo in questa pagina.',
     photoGrid: 'Griglia delle foto (album di questa pagina)',
     photoGridHint:
       'Come sono disposte le foto dentro ogni album di questa pagina. Lascia vuoti entrambi i campi per seguire Impostazioni › Griglia; un singolo album può comunque modificarlo in gallery.yaml.',
@@ -420,5 +426,23 @@ export const pages: AdminDictionary['pages'] = {
     subpage: (slug: string) => `/${slug} è già una pagina.`,
     album: (slug: string) => `/${slug} è già un album indipendente.`,
     journal: (slug: string) => `Un articolo del diario usa già lo slug «${slug}».`,
+  },
+  shareDialog: {
+    shareButton: 'Condividi e QR',
+    title: (name: string) => `Condividi «${name}»`,
+    urlLabel: 'Indirizzo di condivisione',
+    copyLink: 'Copia link',
+    copied: 'Copiato',
+    downloadSvg: 'Scarica SVG',
+    downloadPng: 'Scarica PNG',
+    openLink: 'Apri link',
+    statusPublic: 'Pubblico',
+    statusUnlisted: 'Non in elenco (solo link)',
+    statusPassword: 'Protetto da password',
+    passwordNote: 'I visitatori avranno bisogno della password — condividila separatamente.',
+    localhostHint:
+      'Imposta l’URL pubblico in Impostazioni → SEO così i codici QR esportati puntano al tuo dominio.',
+    qrAlt: (name: string) => `Codice QR per ${name}`,
+    includeFavicon: 'Mostra favicon nel codice QR',
   },
 };

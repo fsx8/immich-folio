@@ -5,17 +5,17 @@ import { readJournalEntryForRequest, listJournalEntriesForRequest } from '@/lib/
 import { findFirstPhotoAssetId, findFirstAlbumRef, type ParsedJournal } from '@/lib/journal';
 import { buildEssayPayload } from '@/app/[...path]/essayPayload';
 import { isAdminAuthenticated } from '@/lib/admin/auth';
-import { isAuthenticated } from '@/lib/auth';
+import { isAuthenticated, isAuthenticatedWithPassword } from '@/lib/auth';
 import { journalNeighbours } from '@/lib/journalNav';
 import { getConfig } from '@/lib/config';
 import { imageUrl } from '@/lib/urls';
 import { immich } from '@/lib/immich';
 import { EssayView } from '@/app/[...path]/EssayView';
 import { JournalNav } from '@/components/JournalNav';
+import { JournalReadingProgress } from '@/components/JournalReadingProgress';
 import PasswordGate from '@/components/PasswordGate';
 import { BackLink } from '@/components/BackLink';
 import { getServerDictionary } from '@/lib/i18n/server';
-import crypto from 'crypto';
 import '../journal.css';
 
 export const dynamic = 'force-dynamic';
@@ -42,12 +42,14 @@ export async function generateMetadata({ params }: JournalDetailPageProps): Prom
   const isAuthedAdmin = await isAdminAuthenticated();
   // A draft is a 404 for everyone but an admin; describe it as one.
   if (frontmatter.draft && !isAuthedAdmin) return { title: t.journal.notFound, robots: null };
+  const cookieStore = await cookies();
   const blocked =
     !!frontmatter.password &&
-    !isJournalAuthenticated(
+    !isAuthenticatedWithPassword(
       slug,
       frontmatter.password,
-      (await cookies()).get(`lb_auth_journal_${slug}`)?.value,
+      (name) => cookieStore.get(name)?.value,
+      'journal',
     );
 
   const title = blocked ? t.journal.title : frontmatter.title || slug;
@@ -87,37 +89,6 @@ export async function generateMetadata({ params }: JournalDetailPageProps): Prom
   };
 }
 
-/** Check if journal entry password cookie is valid */
-function isJournalAuthenticated(
-  slug: string,
-  storedPassword?: string,
-  cookieVal?: string,
-): boolean {
-  if (!storedPassword) return true;
-  if (!cookieVal) return false;
-
-  const sep = cookieVal.indexOf('.');
-  if (sep === -1) return false;
-
-  const expiresAt = Number(cookieVal.slice(0, sep));
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
-
-  const hmac = crypto
-    .createHmac('sha256', getConfig().authSecret)
-    .update(`${slug}:${storedPassword}:${expiresAt}`)
-    .digest('hex');
-
-  const expected = `${expiresAt}.${hmac}`;
-  try {
-    const a = Buffer.from(cookieVal, 'utf8');
-    const b = Buffer.from(expected, 'utf8');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
-
 export default async function JournalDetailPage({ params }: JournalDetailPageProps) {
   const { slug } = await params;
   const entry = await readJournalEntryForRequest(slug);
@@ -137,9 +108,14 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
   // Password protection check
   if (frontmatter.password) {
     const cookieStore = await cookies();
-    const cookieVal = cookieStore.get(`lb_auth_journal_${slug}`)?.value;
-
-    if (!isJournalAuthenticated(slug, frontmatter.password, cookieVal)) {
+    if (
+      !isAuthenticatedWithPassword(
+        slug,
+        frontmatter.password,
+        (name) => cookieStore.get(name)?.value,
+        'journal',
+      )
+    ) {
       // The generic journal title, like generateMetadata above: the index and
       // the prev/next links hide a locked entry by name, so its gate must not
       // print that name either (GHSA-fvgv-97g3-wjr7).
@@ -164,10 +140,44 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
         if (!e.frontmatter.password) return true;
         return isAuthenticated(e.slug, (name) => journalCookies.get(name)?.value, 'journal');
       });
-  const nav = journalNeighbours(
+  const baseNav = journalNeighbours(
     visibleEntries.map((e) => ({ slug: e.slug, title: e.frontmatter.title || e.slug })),
     slug,
   );
+
+  const resolveNavCoverUrl = async (href?: string): Promise<string | undefined> => {
+    if (!href) return undefined;
+    const targetSlug = href.replace(/^\/journal\//, '');
+    const target = visibleEntries.find((e) => e.slug === targetSlug);
+    if (!target) return undefined;
+
+    let coverId = target.frontmatter.coverAssetId || target.fallbackCoverAssetId;
+    if (!coverId && target.firstAlbumId) {
+      try {
+        const rawAssets = await immich.getAlbumAssetsRaw(target.firstAlbumId);
+        coverId = rawAssets[target.firstAlbumSkip ?? 0]?.id;
+      } catch {
+        // ignore failed album fetch
+      }
+    }
+    if (!coverId) return undefined;
+    const asset = await immich.getAssetInfo(coverId).catch(() => null);
+    return imageUrl(asset ?? coverId, 'thumbnail');
+  };
+
+  const [prevCoverUrl, nextCoverUrl] = await Promise.all([
+    resolveNavCoverUrl(baseNav.prev?.href),
+    resolveNavCoverUrl(baseNav.next?.href),
+  ]);
+
+  const nav = {
+    ...(baseNav.prev
+      ? { prev: { ...baseNav.prev, ...(prevCoverUrl ? { coverUrl: prevCoverUrl } : {}) } }
+      : {}),
+    ...(baseNav.next
+      ? { next: { ...baseNav.next, ...(nextCoverUrl ? { coverUrl: nextCoverUrl } : {}) } }
+      : {}),
+  };
 
   const config = getConfig();
   const { essay, images, coverToken } = await buildEssayPayload(authoredBlocks, {
@@ -194,6 +204,7 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
 
   return (
     <div style={{ paddingTop: '2rem' }}>
+      <JournalReadingProgress />
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 1.5rem 1rem' }}>
         <BackLink href="/journal" label={getServerDictionary().common.backToJournal} />
         {/* Only an admin gets this far with a draft. The index marks it; the
@@ -215,6 +226,11 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
           ? { mapTiles: config.mapTiles }
           : {})}
       />
+      <div className="journal-endmark" aria-hidden="true">
+        <span className="journal-endmark__rule" />
+        <span className="journal-endmark__dot" />
+        <span className="journal-endmark__rule" />
+      </div>
       <JournalNav {...nav} />
     </div>
   );

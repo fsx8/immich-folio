@@ -37,28 +37,32 @@ const idAt = (index: number) => `block-${index}`;
 
 interface SortableBlockListProps {
   count: number;
+  ids?: string[];
   onReorder: (from: number, to: number) => void;
   children: ReactNode;
 }
 
-export function SortableBlockList({ count, onReorder, children }: SortableBlockListProps) {
+export function SortableBlockList({ count, ids, onReorder, children }: SortableBlockListProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const ids = useMemo(() => Array.from({ length: count }, (_, i) => idAt(i)), [count]);
+  const resolvedIds = useMemo(
+    () => ids ?? Array.from({ length: count }, (_, i) => idAt(i)),
+    [ids, count],
+  );
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
+    const from = resolvedIds.indexOf(String(active.id));
+    const to = resolvedIds.indexOf(String(over.id));
     if (from < 0 || to < 0) return;
     onReorder(from, to);
   };
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={resolvedIds} strategy={verticalListSortingStrategy}>
         {children}
       </SortableContext>
     </DndContext>
@@ -67,12 +71,21 @@ export function SortableBlockList({ count, onReorder, children }: SortableBlockL
 
 interface SortableBlockCardProps {
   index: number;
+  id?: string;
   badge: ReactNode;
   actions: ReactNode;
+  variant?: 'card' | 'quiet';
   children: ReactNode;
 }
 
-export function SortableBlockCard({ index, badge, actions, children }: SortableBlockCardProps) {
+export function SortableBlockCard({
+  index,
+  id,
+  badge,
+  actions,
+  variant = 'card',
+  children,
+}: SortableBlockCardProps) {
   const {
     attributes,
     listeners,
@@ -81,8 +94,40 @@ export function SortableBlockCard({ index, badge, actions, children }: SortableB
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: idAt(index) });
+  } = useSortable({ id: id ?? idAt(index) });
   const t = useAdminDictionary().pickers.sortable;
+
+  if (variant === 'quiet') {
+    return (
+      <div
+        ref={setNodeRef}
+        className={`journal-quiet-block${isDragging ? ' is-dragging' : ''}`}
+        style={{
+          transform: CSS.Translate.toString(transform),
+          transition,
+        }}
+      >
+        <div className="journal-quiet-gutter">
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            className="essay-block-grip"
+            aria-label={t.dragToReorder}
+            title={t.dragToReorder}
+            {...attributes}
+            {...listeners}
+          >
+            <IconGripVertical size={14} />
+          </button>
+        </div>
+        <div className="journal-quiet-chrome">
+          {badge}
+          {actions}
+        </div>
+        <div className="journal-quiet-body">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div
